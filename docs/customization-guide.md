@@ -120,7 +120,7 @@ The theme controls `rounding`, `border_width` and inactive `window_opacity`. Adj
 
 **File:** `config/hypr/windowrules.lua`
 
-Defines per-application rules to keep dialogs and utilities properly floating.
+File chooser portals open as floating windows. When a floating window opens, Hyprland fits it inside its monitor’s usable area, leaving an 8-pixel inset around the edges and any space reserved by Waybar. Smaller dialogs keep their requested size. After opening, the window can be dragged or resized normally. Fullscreen windows and the logout overlay keep their own placement.
 
 ### Adding window rules
 
