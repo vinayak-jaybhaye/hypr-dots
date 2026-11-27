@@ -1,48 +1,41 @@
-# Setup
+# Installation and recovery
 
-Use an up-to-date Arch Linux system with Git, sudo, and a working graphics stack. The configuration uses Hyprland's native Lua API. The versions used for validation are Hyprland 0.57.2 and Waybar 0.16.0.
-
-## Installation
-
-Clone the repository into a permanent location, then run `./bootstrap.sh` as your desktop user. Package installation requests sudo internally. To manage packages and configuration independently, use the same two commands bootstrap runs.
+Use an up-to-date Arch Linux installation with Git, sudo and a working Wayland graphics stack. Clone into a permanent directory and run the installer as your desktop user.
 
 ```sh
-./install-packages.sh
-./link-configs.sh
+git clone https://github.com/vinayak-jaybhaye/hypr-dots.git
+cd hypr-dots
+./bootstrap.sh
 ```
 
-The package installer reads the manifests next to the script. Bootstrap accepts the same package mode. The default `ask` mode prompts before installation, `interactive` uses the package manager's prompts, and `auto` adds `--noconfirm`. It uses the local sync databases with `pacman -S --needed`. If your mirrors or databases are stale, complete your normal Arch system upgrade with `sudo pacman -Syu` first. AUR packages go through yay or paru when available. Without either helper, the installer lists the packages needed for the power menu and live wallpaper.
+Bootstrap runs `./install-packages.sh`, then `./link-configs.sh`. You can run either independently. The default package mode asks before each group. `interactive` uses the package manager’s prompts and `auto` passes `--noconfirm`. If yay or paru is available, the installer offers the AUR packages for the power menu and live wallpaper. The manifests list the exact dependencies. [Official packages](../pkglist.txt) · [AUR packages](../aur-pkglist.txt)
 
-## Links, conflicts and recovery
+## Existing configurations
 
-The linker builds the active theme and installs one directory symlink per application to a stable view in `hypr-dots-theme/apps/` under `${XDG_CONFIG_HOME:-$HOME/.config}`. The deployed `hypr/scripts` link exposes the repository's executable helpers to Hyprland and Waybar. Keep the checkout in place while using the desktop. Set `HYPR_DOTS` to select another checkout explicitly.
+The linker installs application directory symlinks under `${XDG_CONFIG_HOME:-$HOME/.config}`. It also registers Settings in the application menu. Keep the checkout in place and rerun the linker after moving it or updating the deployment layout.
 
-| Command | Existing targets |
+| Command | What happens to conflicting configurations |
 |---|---|
-| `./link-configs.sh` | Keeps existing targets and reports conflicts |
-| `./link-configs.sh --force` | Moves conflicts to a unique `~/.config_backup_*` directory and prints its location |
-| `./link-configs.sh --force --no-backup` | Deletes conflicting targets before linking |
+| `./link-configs.sh` | Skips conflicts and reports them |
+| `./link-configs.sh --force` | Moves conflicts into a unique `~/.config_backup_*` directory and prints the path |
+| `./link-configs.sh --force --no-backup` | Deletes conflicts before linking |
 
-Correct links are skipped on every run. After moving the checkout, rerun the linker to refresh source links in the managed views. To restore one application, verify its destination with `readlink`, unlink the project symlink, then move the matching backup into its original location.
+To restore an application, use `readlink` on its deployed directory and confirm it points into `hypr-dots-theme/apps/`. Unlink that symlink, then move the application’s matching backup back to the same path.
 
-The linker also registers Hypr Dots Settings under `${XDG_DATA_HOME:-$HOME/.local/share}/applications/`. An existing launcher with the same name is preserved. Open it from Wofi with Super+R.
+## First login
 
-## Wallpapers and hardware
+Start a Hyprland session. **Super+Return** opens Foot. Click the Waybar gear for Settings. [Desktop controls and screen recording](workflows.md)
 
-| Feature | Default or customization |
+- **Display hardware.** Outputs use their preferred mode. A rule matches the reference Samsung panel for 10-bit SDR at scale 1. Use the description from `hyprctl monitors` when adding a machine-specific rule. [Monitor configuration](../config/hypr/hyprland.lua)
+- **Artwork.** Mocha uses your `~/Pictures/wallpapers/` directory and `bg1.jpg` there for its lock screen. Fjord and Dune include artwork. For video wallpaper, set `LIVEWALL_VIDEO` or supply `~/Pictures/live-wallpapers/stone-bridge.mp4`, then press **Super+W**. `LIVEWALL_OUTPUT` can select one monitor.
+- **Recording.** Monitor and region capture use wf-recorder. Workspace and window capture use gpu-screen-recorder and Hyprland’s sharing portal. Workspace selection requires Hyprland 0.57 or later and a matching portal with workspace support.
+
+## If something fails
+
+| Symptom | First check |
 |---|---|
-| Static wallpapers | Mocha reads `~/Pictures/wallpapers/`. Themes can supply their own gallery. Wpaperd rotates them every ten minutes on each output. |
-| Lock screen | Supply `~/Pictures/wallpapers/bg1.jpg` for Mocha or provide a theme-specific lock image as described in the [theme guide](theming.md). |
-| Live wallpaper | Supply `~/Pictures/live-wallpapers/stone-bridge.mp4`. Set `LIVEWALL_VIDEO` or `LIVEWALL_OUTPUT` in the session environment to override the file or output. Super+W toggles playback. |
-| Monitor | The laptop rule sets 10-bit SDR and scale 1 on the Samsung 0x4208 panel. Use the description from `hyprctl monitors` when adding another panel-specific rule. The catch-all rule handles other outputs. |
-| Temperature | The sensor paths are in `config/waybar/modules/system.jsonc`. Set the hwmon directory and input file for your CPU if the module is blank. |
-
-Foot and Kitty both start zsh. Network controls expect NetworkManager, and Bluetooth controls expect BlueZ and a Bluetooth adapter. Use the services already configured for your machine.
-
-## Verify the desktop
-
-```sh
-Hyprland --verify-config -c "$PWD/config/hypr/hyprland.lua"
-```
-
-At login, Super+Return should open Foot, Super+R should open Wofi, and Super+E should open Thunar. Use Super+Alt+W to try the four bar edges. Click the gear to open Settings. Display includes night light and Keep awake. Sound & notifications includes Do Not Disturb. Check `hyprctl configerrors` inside the session if a binding fails.
+| Hyprland reports a config error | From the checkout, run `Hyprland --verify-config -c "$PWD/config/hypr/hyprland.lua"`. Inside the session, use `hyprctl configerrors`. |
+| Shortcuts stop responding after **Super+O** | Press **Escape** to leave the opacity submap. Inspect registered bindings with `hyprctl binds`. |
+| Waybar is missing | If the bar has exited, run `./scripts/waybar-position.sh --start` in a terminal inside the session to see its diagnostics with the saved layout. |
+| Settings is missing from the launcher | Rerun `./link-configs.sh`. Launch `./scripts/settings.py` from a terminal to see any missing GTK dependencies. |
+| Wallpaper or theme files are missing | Check the selected image or folder in Settings, then follow the [theme recovery steps](theming.md#validation-and-recovery). |

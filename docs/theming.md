@@ -4,10 +4,9 @@ Catppuccin Mocha is the default. It uses the original glass effects, terminal pa
 
 ## Switch themes
 
-From the checkout, run the linker once on installation or upgrade. It recognizes direct links into this checkout and keeps unrelated application configurations.
+Choose **Settings → Appearance → Theme**, or run the commands below from the checkout. Personal wallpaper, lock screen and idle settings carry across switches.
 
 ```sh
-./link-configs.sh
 ./scripts/theme.py list
 ./scripts/theme.py use dune
 ./scripts/theme.py current

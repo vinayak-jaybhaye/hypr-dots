@@ -136,17 +136,16 @@ Themes live in `themes/<id>/theme.toml`. Mocha is the default. Keep functional c
 
 1. **Read this file completely** (you're doing that now)
 2. **Identify which component** you're modifying (Hyprland? Waybar? Scripts?)
-3. **Check [docs/architecture.md](docs/architecture.md)** for dependency relationships between components
-4. **Check [docs/repository-map.md](docs/repository-map.md)** to understand every file's purpose
-5. **Understand the signal/refresh mechanism** if touching waybar scripts — a wrong signal number will refresh the wrong module or do nothing
-6. **Check for hardcoded paths** — use the generic output rule for new hardware and match the panel description for hardware-specific settings
+3. **Check the [maintenance guide](docs/architecture.md)** for component relationships and the source files that own the behavior
+4. **Understand the signal/refresh mechanism** if touching waybar scripts — a wrong signal number will refresh the wrong module or do nothing
+5. **Check for hardcoded paths** — use the generic output rule for new hardware and match the panel description for hardware-specific settings
 
 ## After Making Changes
 
 1. **Run `bash -n`** on any modified shell scripts to check syntax
 2. **Run `luac -p` and `Hyprland --verify-config`** on any modified `.lua` files
 3. **Verify JSON syntax** on any modified `.jsonc` files (e.g., `python3 -c "import json; json.load(open('file.jsonc'))"` — note: strip comments first if using strict JSON parsers)
-4. **Update [docs/repository-map.md](docs/repository-map.md)** if files were added or removed
+4. **Update the [source map](docs/architecture.md#where-to-make-a-change)** when a component gains a new entry point or changes ownership
 5. **Record significant architectural decisions** in `docs/decisions/NNNN-title.md`
 6. **Update this file** if modification rules or architectural patterns changed
 
