@@ -249,25 +249,9 @@ Wofi reads `config/wofi/config` for dimensions, search and icon settings, and `c
 
 ### Static wallpaper (wpaperd)
 
-**File:** `config/wpaperd/config.toml`
+Open **Settings → Appearance → Wallpaper**. Choose an image for a fixed wallpaper, or choose a folder and set its rotation interval in minutes. The undo button restores the selected theme’s artwork. Mocha uses `~/Pictures/wallpapers/` by default. A personal source and rotation interval carry across themes and logins.
 
-```toml
-[any]
-path = "{{wallpaper_path}}"
-duration = "10m"
-```
-
-- Rotates through the selected theme’s images every 10 minutes. Mocha uses `~/Pictures/wallpapers/`
-- Applies to outputs without a more specific section
-- Clicking the clock module in waybar triggers next/previous wallpaper (`wpaperctl next`/`wpaperctl previous`)
-
-To change the rotation interval:
-
-```toml
-duration = "30m"    # 30 minutes
-duration = "1h"     # 1 hour
-duration = "0"      # disable rotation (static)
-```
+The Previous and Next buttons step through a folder. Clicking or right-clicking the Waybar clock does the same. Wpaperd applies the source to all outputs covered by the shared `[any]` section.
 
 ### Hyprpaper (disabled)
 
@@ -308,7 +292,7 @@ The lock screen displays:
 
 ### Customizing
 
-Set the theme’s optional `lockscreen` image in its manifest. Edit the shared background block to change blur.
+Open **Settings → Display → Lock screen** to choose theme artwork or a screenshot of the desktop at lock time and set pointer visibility. These choices apply on the next lock. Theme authors can set the optional `lockscreen` image in the manifest. Edit the shared background block to change blur.
 
 Change label fonts, sizes, and positions:
 
@@ -348,12 +332,7 @@ input-field {
 
 ### Customizing timeouts
 
-```conf
-listener {
-  timeout = 300        # 5 minutes
-  on-timeout = hyprlock
-}
-```
+Open **Settings → Display → Idle timers → After inactivity**. Enter the minutes of inactivity for locking, turning the screen off and suspending. Apply saves all three together and restarts the session’s project-launched Hypridle. **Restore default timers** returns to 5, 10 and 11 minutes. If you run Hypridle as a separate service, restart that service after applying changes.
 
 ### Disabling idle temporarily
 

@@ -20,8 +20,8 @@ Click the gear at the end of Waybar to open Settings in a centered floating wind
 
 | Page | Controls |
 |---|---|
-| Appearance | Choose a theme, restore the previous theme when available, move Waybar to any edge, or step through the wallpaper rotation. |
-| Display | Pause automatic idle actions with Keep awake, set panel brightness and night light, or record a workspace, window, monitor or region with optional audio and a choice of save folder. |
+| Appearance | Choose a theme, restore the previous theme when available, move Waybar to any edge, pick a wallpaper image or folder, and set the rotation interval. |
+| Display | Set idle timers and lock screen appearance, pause idle actions with Keep awake, set panel brightness and night light, or record a workspace, window, monitor or region with optional audio and a choice of save folder. |
 | Sound & notifications | Adjust output volume, mute the default microphone, or switch Do Not Disturb on and off. |
 | Shortcuts | Search the running Hyprland session’s key and mouse bindings by key, action or submap. |
 

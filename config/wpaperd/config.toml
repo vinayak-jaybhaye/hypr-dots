@@ -3,4 +3,4 @@
 
 [any]
 path = "{{wallpaper_path}}"
-duration = "10m"
+{{wallpaper_rotation}}

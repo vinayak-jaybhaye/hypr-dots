@@ -71,7 +71,11 @@ The default Mocha palette and each additional theme live in `themes/<id>/theme.t
 
 ## Desktop settings
 
+The desktop entry launches `scripts/settings.py`. GTK widgets live in the sibling `settings_app/` package. The window imports the preview, recorder and shortcut browser from that package. The login hook and Settings share `desktop_controls.py`, and the installer and Settings share `theme.py`. [Source map](repository-map.md#desktop-settings)
+
 Wofi launches the GTK4 settings window through an XDG desktop entry. The visible page refreshes every two seconds and after each change. Theme selection and bar position use their existing commands and files. Audio, panel brightness, wallpaper rotation, notification mode and the running night light schedule use their native controls. The separate login preference lives in `${XDG_CONFIG_HOME:-$HOME/.config}/hypr-dots/preferences.json`. [State ownership and extension guidelines](decisions/0013-desktop-settings.md)
+
+Wallpaper source and rotation, lock screen preferences and idle timeouts publish with the native configs in one theme build. Both the theme CLI and Settings carry the options forward under the same lock. [Decision 0017](decisions/0017-session-options.md)
 
 During a screen recording the application holds a reference to its own recorder process and stays available after the window closes. Reopening Settings exposes the stop control. The save folder uses the shared preferences file. [Recording lifecycle](decisions/0014-screen-recording.md)
 

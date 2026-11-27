@@ -12,6 +12,7 @@ import tempfile
 
 sys.dont_write_bytecode = True
 import theme
+import session_config
 
 SCRIPTS = Path(__file__).resolve().parent
 STATE = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state") / "hypr-dots"
@@ -37,6 +38,55 @@ def previous_theme():
             if name != selected and name in theme.theme_names():
                 return name
     return None
+
+
+def desktop_options(key):
+    app = "wpaperd" if key in ("wallpaper_source", "rotation_minutes") else "hypr"
+    if (theme.CONFIG / app).resolve() != (theme.STORE / "apps" / app).resolve():
+        raise ValueError(f"The project {app} configuration is not linked")
+    return session_config.read(theme.ACTIVE)
+
+
+def desktop_option(key):
+    return desktop_options(key)[key]
+
+
+def save_desktop_option(key, value):
+    # Share the publisher's lock so a concurrent theme switch carries the newest options.
+    with (theme.STORE / ".lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        options = session_config.validate(desktop_options(key) | {key: value})
+        if key == "wallpaper_source" and value is not None:
+            path = Path(value)
+            if not path.is_dir():
+                if not path.is_file() or path.suffix.lower() not in session_config.IMAGE_SUFFIXES:
+                    raise ValueError("Choose an existing folder or a PNG, JPEG or WebP image")
+                from gi.repository import GdkPixbuf
+                GdkPixbuf.Pixbuf.new_from_file_at_scale(str(path), 1, 1, True)
+        files = theme.render(theme.selected(), options)
+        theme.publish(files)
+        if key == "idle_minutes":
+            # Upgrade the stable view of installations that linked the stock config directly.
+            theme.symlink(theme.ACTIVE / "hypridle.conf", theme.STORE / "apps/hypr/hypridle.conf")
+            refresh_idle()
+        elif key in ("wallpaper_source", "rotation_minutes"):
+            theme.refresh(wallpaper_only=True)
+
+
+def refresh_idle():
+    display = os.environ.get("WAYLAND_DISPLAY")
+    if not display:
+        return
+    session = ["-u", str(os.getuid()), "--env", f"WAYLAND_DISPLAY={display}", "-x"]
+    for pid in theme.session_pids(session, "hypridle"):
+        proc = Path("/proc") / str(pid)
+        try:
+            args = (proc / "cmdline").read_bytes().rstrip(b"\0").split(b"\0")
+            if len(args) != 1 or "/hypridle.service" in (proc / "cgroup").read_text():
+                raise RuntimeError("Timers saved. Restart your separately managed hypridle to apply them.")
+            theme.replace_process(pid, ["hypridle"])
+        except (FileNotFoundError, ProcessLookupError):
+            continue
 
 
 def edge():

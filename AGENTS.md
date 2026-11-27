@@ -36,9 +36,11 @@ The linker discovers the checkout from its own location and deploys under `${XDG
 
 ### Desktop settings
 
-Keep each setting with its owner. The window in `scripts/settings.py` calls the existing theme and Waybar helpers and reads live service or hardware values. New project-only preferences go through `scripts/desktop_controls.py`. Settings manages night light and its login preference. Settings controls Mako DND and holds a logind idle inhibitor while Keep awake is enabled. Run `python3 tests/settings.py` for changes to these controls. Use `--gtk` in a graphical session to exercise the window. [Decision 0013](docs/decisions/0013-desktop-settings.md)
+Keep each setting with its owner. The launcher is `scripts/settings.py`. The window in `scripts/settings_app/window.py` calls the existing theme and Waybar helpers and reads live service or hardware values. New project-only preferences go through `scripts/desktop_controls.py`. Settings manages night light and its login preference. Settings controls Mako DND and holds a logind idle inhibitor while Keep awake is enabled. Run `python3 tests/settings.py` for changes to these controls. Use `--gtk` in a graphical session to exercise the window. [Decision 0013](docs/decisions/0013-desktop-settings.md)
 
-The Display page runs screen capture through `scripts/recording.py`. Keep the recorder bound to the application lifetime so closing the window leaves the stop control available on reopen. Monitor and region capture use wf-recorder. Workspace and window capture use the native portal picker. [Recording lifecycle](docs/decisions/0014-screen-recording.md) · [Capture sources](docs/decisions/0015-portal-recording.md)
+Wallpaper, lock screen and idle options use `desktop_controls.py` to publish native configs and their saved values together. Preserve these options during theme selection and initialization. [Decision 0017](docs/decisions/0017-session-options.md)
+
+The Display page runs screen capture through `scripts/settings_app/recording.py`. Keep the recorder bound to the application lifetime so closing the window leaves the stop control available on reopen. Monitor and region capture use wf-recorder. Workspace and window capture use the native portal picker. [Recording lifecycle](docs/decisions/0014-screen-recording.md) · [Capture sources](docs/decisions/0015-portal-recording.md)
 
 ### Waybar Module Architecture
 

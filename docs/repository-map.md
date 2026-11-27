@@ -83,7 +83,7 @@ Shared application configuration lives here. The linker exposes it alongside sel
 #### [hypridle.conf](../config/hypr/hypridle.conf)
 - **Purpose**: Idle management timeouts. Triggers screen dimming, lock, monitor power off, and system suspend.
 - **Owner**: Power Management.
-- **Modification**: Adjust timer lengths (`timeout` fields) to change lock times.
+- **Modification**: Use Display → Idle timers for personal timings. Edit the native listener actions here.
 
 #### [hyprlock.conf](../config/hypr/hyprlock.conf)
 - **Purpose**: Layout, styling, and text rendering rules for the lock screen.
@@ -127,7 +127,7 @@ Shared application configuration lives here. The linker exposes it alongside sel
 #### [config.toml](../config/wpaperd/config.toml)
 - **Purpose**: Configures rotation duration (10 min) and source directories for screen backgrounds.
 - **Owner**: Wallpaper System.
-- **Modification**: Set target monitor or wallpaper change intervals here.
+- **Modification**: Set output-specific rules here. Set a personal wallpaper source and interval in Settings → Appearance.
 
 ---
 
@@ -244,9 +244,12 @@ Desktop helpers are also available through the relative link [config/hypr/script
 
 ## Desktop settings
 
-- [settings.py](../scripts/settings.py) builds the Settings window, reads the visible controls and routes user actions.
-- [shortcuts.py](../scripts/shortcuts.py) reads `hyprctl -j binds` and displays searchable global and submap shortcuts. Set `description` on a Lua bind to label its action.
-- [recording.py](../scripts/recording.py) provides the Display page's folder picker and capture controls, owns the recorder and finalizes its MP4. [Recording lifecycle](decisions/0014-screen-recording.md) · [Workspace and window capture](decisions/0015-portal-recording.md)
+- [settings.py](../scripts/settings.py) starts the GTK application and owns the recorder and idle inhibitor across window closes.
+- [window.py](../scripts/settings_app/window.py) builds the Settings window, reads visible controls and routes user actions.
+- [session.py](../scripts/settings_app/session.py) provides the wallpaper picker, idle schedule editor and lock screen controls. [session_config.py](../scripts/session_config.py) defines and validates their persisted options.
+- [preview.py](../scripts/settings_app/preview.py) loads and draws the theme artwork and Waybar position on the Appearance page.
+- [shortcuts.py](../scripts/settings_app/shortcuts.py) reads `hyprctl -j binds` and displays searchable global and submap shortcuts. Set `description` on a Lua bind to label its action.
+- [recording.py](../scripts/settings_app/recording.py) provides the Display page's folder picker and capture controls, owns the recorder and finalizes its MP4. [Recording lifecycle](decisions/0014-screen-recording.md) · [Workspace and window capture](decisions/0015-portal-recording.md)
 - [desktop_controls.py](../scripts/desktop_controls.py) reads desktop values and saves the login preference. Its `login` entry point starts night light when enabled.
 - [Desktop launcher](../scripts/io.github.hyprdots.Settings.desktop) exposes the window in Wofi and other application menus.
 - [Decision 0013](decisions/0013-desktop-settings.md) records each setting's owner and lifetime.

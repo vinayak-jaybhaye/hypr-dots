@@ -14,6 +14,9 @@ import sys
 import tempfile
 import tomllib
 
+sys.dont_write_bytecode = True
+import session_config
+
 ROOT = Path(__file__).resolve().parents[1]
 THEMES = ROOT / "themes"
 CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
@@ -23,6 +26,7 @@ DEFAULT = "catppuccin-mocha"
 # Native entry points. All other files in the deployed views link to their source.
 OUTPUTS = {
     "hypr/appearance.lua": "hyprland.lua",
+    "hypr/hypridle.conf": "hypridle.conf",
     "hypr/hyprlock.conf": "hyprlock.conf",
     "waybar/theme.css": "waybar.css",
     "waybar/theme-calendar.jsonc": "calendar.jsonc",
@@ -88,7 +92,8 @@ def asset_path(folder, asset):
     return path
 
 
-def render(name):
+def render(name, desktop=None):
+    desktop = session_config.validate(desktop if desktop is not None else {})
     if not ID.fullmatch(name):
         raise ValueError(f"invalid theme name: {name!r}")
     folder = THEMES / name
@@ -106,6 +111,7 @@ def render(name):
     if not isinstance(assets, list):
         raise ValueError("wallpapers must be an array of theme-relative PNG filenames")
     files = {"theme-id": (name + "\n").encode()}
+    files["desktop-options.json"] = (json.dumps(desktop, indent=2) + "\n").encode()
     for i, asset in enumerate(assets):
         files[f"wallpapers/{i}.png"] = asset_path(folder, asset).read_bytes()
     if "lockscreen" in manifest:
@@ -116,10 +122,28 @@ def render(name):
     elif assets:
         lock_image = str(ACTIVE / "wallpapers/0.png")
     wallpaper_path = str(ACTIVE / "wallpapers") if assets else "~/Pictures/wallpapers"
+    wallpaper_rotation = f'duration = "{desktop["rotation_minutes"]}m"'
+    source_path = desktop["wallpaper_source"]
+    if source_path and Path(source_path).is_file():
+        wallpaper_path = source_path
+        wallpaper_rotation = ""
+    elif source_path and Path(source_path).is_dir():
+        wallpaper_path = source_path
+    if desktop["lock_background"] == "desktop-screenshot":
+        lock_image = "screenshot"
     for dest, template in OUTPUTS.items():
         app = dest.split("/")[0]
         component = template.split(".")[0] if app == "hypr" else app
         source = ROOT / "config" / dest
+        if template == "hypridle.conf":
+            # Keep the source usable directly, including on installs predating generated timers.
+            idle = source.read_text()
+            for key, minutes in zip(("lock", "screen_off", "suspend"), desktop["idle_minutes"], strict=True):
+                idle, count = re.subn(rf"(?m)^(\${key}_seconds[ \t]*=[ \t]*)\d+\b", rf"\g<1>{60 * minutes}", idle)
+                if count != 1:
+                    raise ValueError(f"Expected one {key} timeout in {source}")
+            files[template] = idle.encode()
+            continue
         path = source if app == "wpaperd" else THEMES / "templates" / template
         adapter = path.read_text()
         if ("{{source}}" in adapter or "{{wofi_uri}}" in adapter) and not source.is_file():
@@ -137,6 +161,8 @@ def render(name):
             "source": str(source),
             "wofi_uri": (ROOT / "config/wofi/style.css").as_uri(),
             "lock_image": lock_image,
+            "hide_lock_cursor": str(desktop["hide_lock_cursor"]).lower(),
+            "wallpaper_rotation": wallpaper_rotation,
             "wallpaper_path": json.dumps(wallpaper_path, ensure_ascii=False)[1:-1],
             "gtk_palette": "\n".join(f"@define-color {k} #{options[k]};" for k in sorted(PALETTE | {"bar_surface", "glass_edge"}))
                            + "\n@define-color shadow #000000;",
@@ -205,12 +231,17 @@ def publish(files):
         shutil.rmtree(build)
         raise
     # Keep one previous generation for processes finishing an in-flight reload.
+    keep = {build, previous}
+    if (previous / "theme-id").is_file() and (previous / "theme-id").read_bytes() == files["theme-id"]:
+        # Editing desktop options must preserve the Restore previous theme action.
+        keep.update(old for old in builds.glob("theme-*") if (old / "theme-id").is_file()
+                    and (old / "theme-id").read_bytes() != files["theme-id"])
     for old in builds.glob("theme-*"):
-        if old not in (build, previous) and not old.is_symlink() and (old / "theme-id").is_file():
+        if old not in keep and not old.is_symlink() and (old / "theme-id").is_file():
             shutil.rmtree(old)
 
 
-def refresh(*, pending_wallpaper_only=False):
+def refresh(*, pending_wallpaper_only=False, wallpaper_only=False):
     display = os.environ.get("WAYLAND_DISPLAY")
     if not display:
         return
@@ -235,7 +266,7 @@ def refresh(*, pending_wallpaper_only=False):
     def managed(app):
         return (CONFIG / app).is_symlink() and (CONFIG / app).resolve() == (STORE / "apps" / app).resolve()
 
-    if not pending_wallpaper_only:
+    if not (pending_wallpaper_only or wallpaper_only):
         if managed("hypr") and os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
             run(["hyprctl", "reload", "config-only"])
         if managed("waybar"):
@@ -340,14 +371,15 @@ def main():
                 refresh(pending_wallpaper_only=True)
                 return
             name = args.name if args.command == "use" else selected()
+            desktop = session_config.read(ACTIVE)
             try:
-                files = render(name)
+                files = render(name, desktop)
             except (OSError, ValueError, subprocess.TimeoutExpired) as error:
                 if args.command == "use" or name == DEFAULT:
                     raise
                 print(f"{name}: {error}; restoring {DEFAULT}", file=sys.stderr)
                 name = DEFAULT
-                files = render(name)
+                files = render(name, desktop)
             if args.command == "init":
                 install_views()
             publish(files)

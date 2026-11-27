@@ -89,6 +89,43 @@ class SettingsTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             controls.edge()
 
+    def test_session_options_follow_theme_and_native_views(self):
+        self.install()
+        self.enterContext(patch.dict(os.environ, WAYLAND_DISPLAY=""))
+        folder = self.home / 'my "wallpapers"'
+        folder.mkdir()
+        image = folder / "sample.png"
+        image.write_bytes((theme.THEMES / "fjord/wallpaper.png").read_bytes())
+        idle = theme.CONFIG / "hypr/hypridle.conf"
+        lock = theme.CONFIG / "hypr/hyprlock.conf"
+        def wallpaper():
+            return theme.read_toml(theme.CONFIG / "wpaperd/config.toml")["any"]
+
+        # Upgrade the old installed link on the first timer edit.
+        theme.symlink(ROOT / "config/hypr/hypridle.conf", idle)
+        controls.save_desktop_option("idle_minutes", [3, 7, 25])
+        self.assertIn("$suspend_seconds = 1500", idle.read_text())
+        controls.save_desktop_option("wallpaper_source", str(folder))
+        controls.save_desktop_option("rotation_minutes", 32)
+        self.assertEqual(wallpaper(), {"path": str(folder), "duration": "32m"})
+        controls.save_desktop_option("lock_background", "desktop-screenshot")
+        controls.run(controls.SCRIPTS / "theme.py", "use", "fjord")
+        controls.save_desktop_option("hide_lock_cursor", False)
+        controls.save_desktop_option("wallpaper_source", str(image))
+        self.assertEqual(wallpaper(), {"path": str(image)})
+        self.assertEqual(controls.previous_theme(), theme.DEFAULT)
+        controls.run(controls.SCRIPTS / "theme.py", "init")
+        self.assertIn("$theme_image = screenshot", lock.read_text())
+        self.assertIn("hide_cursor = false", lock.read_text())
+        previous = theme.ACTIVE.resolve()
+        for key, value in (("idle_minutes", [10, 8, 15]), ("rotation_minutes", 0),
+                           ("wallpaper_source", str(folder / "missing.png"))):
+            with self.assertRaises(ValueError):
+                controls.save_desktop_option(key, value)
+        self.assertEqual(theme.ACTIVE.resolve(), previous)
+        controls.save_desktop_option("wallpaper_source", None)
+        self.assertEqual(wallpaper(), {"path": str(theme.ACTIVE / "wallpapers"), "duration": "32m"})
+
     def mock_recorder(self, program="wf-recorder"):
         recorder = self.bin / program
         recorder.write_text(f"#!{sys.executable}\n" + """import json, os, signal, sys, time
@@ -116,7 +153,7 @@ output.write_bytes(b"finalized")
     def test_recording_lifecycle(self):
         from gi.repository import GLib
         from unittest.mock import Mock
-        from recording import Recorder
+        from settings_app.recording import Recorder
 
         app = Mock()
         app.get_windows.return_value = [object()]
@@ -222,7 +259,8 @@ output.write_bytes(b"finalized")
     @unittest.skipUnless(GUI, "use --gtk with a display to exercise the window")
     def test_window_controls(self):
         import cairo
-        import settings
+        from settings_app.window import KeepAwake, Settings
+        from settings_app.recording import Recorder
         from gi.repository import Adw, GLib, Gtk
 
         self.install()
@@ -246,9 +284,9 @@ output.write_bytes(b"finalized")
         callback_errors = []
         self.enterContext(patch.object(sys, "excepthook", lambda kind, err, tb: callback_errors.append(err)))
         app = Adw.Application(application_id="io.github.hyprdots.Settings.Test")
-        app.keep_awake = settings.KeepAwake(app)
+        app.keep_awake = KeepAwake(app)
         app.register()
-        window = settings.Settings(app, settings.Recorder(app))
+        window = Settings(app, Recorder(app))
         self.addCleanup(window.close)
         window.present()
 
@@ -305,18 +343,43 @@ output.write_bytes(b"finalized")
         for action, label in (("next", "Next wallpaper"), ("previous", "Previous wallpaper")):
             next(b for b in buttons if b.get_tooltip_text() == label).emit("clicked")
             until(lambda: action in (self.home / "wallpaper-calls").read_text().splitlines())
+        from gi.repository import Gio
+        from unittest.mock import Mock
+        source_buttons = [w for w in descendants(row("wallpaper_source")) if isinstance(w, Gtk.Button)]
+        picker = Mock()
+        image = theme.THEMES / "fjord/wallpaper.png"
+        picker.open_finish.return_value = Gio.File.new_for_path(str(image))
+        with patch("settings_app.session.Gtk.FileDialog", return_value=picker):
+            next(b for b in source_buttons if b.get_tooltip_text() == "Choose a wallpaper image").emit("clicked")
+            _, _, selected, directory = picker.open.call_args.args
+            selected(picker, None, directory)
+        until(lambda: row("wallpaper_source").get_subtitle() == str(image))
+        next(b for b in source_buttons if b.get_tooltip_text() == "Use the theme’s wallpapers").emit("clicked")
+        until(lambda: controls.desktop_option("wallpaper_source") is None)
         row("Theme").set_selected(window.theme_names.index("dune"))
         until(lambda: window.previous == theme.DEFAULT)
         row("Bar position").set_selected(controls.EDGES.index("right"))
         until(lambda: controls.edge() == "right")
-        self.assertEqual(window.preview_key[2], "right")
+        self.assertEqual(window.preview.key[2], "right")
         surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, 480, 140)
-        window.draw_preview(window.preview, cairo.Context(surface), 480, 140)
+        window.preview.draw_preview(window.preview, cairo.Context(surface), 480, 140)
         self.assertTrue(any(surface.get_data()))
         window.restore.emit("activated")
         until(lambda: theme.selected() == theme.DEFAULT)
         window.tabs.set_visible_child_name("display")
         until(lambda: row("Start enabled at login").get_active())
+        row("idle_minutes").emit("activated")
+        dialog = window.get_visible_dialog()
+        fields = [w for w in descendants(dialog.get_extra_child()) if isinstance(w, Adw.SpinRow)]
+        self.assertEqual([field.get_value() for field in fields], [5, 10, 11])
+        fields[0].set_value(12)
+        self.assertFalse(dialog.get_response_enabled("save"))
+        fields[0].set_value(3)
+        dialog.emit("response", "save")
+        dialog.force_close()
+        until(lambda: controls.desktop_option("idle_minutes") == [3, 10, 11])
+        row("Background").set_selected(1)
+        until(lambda: controls.desktop_option("lock_background") == "desktop-screenshot")
         with patch.object(controls, "acquire_idle_inhibitor", return_value=object()) as acquire:
             row("Keep awake").set_active(True)
             until(lambda: app.keep_awake.lock is not None)
@@ -351,8 +414,6 @@ output.write_bytes(b"finalized")
 
         # Close the window during capture and stop from a freshly opened one.
         self.mock_recorder("gpu-screen-recorder")
-        from gi.repository import Gio
-        from unittest.mock import Mock
         folder = self.home / "recorded clips"
         folder.mkdir()
         window.tabs.set_visible_child_name("display")
@@ -369,7 +430,7 @@ output.write_bytes(b"finalized")
         (self.home / "portal-approved").touch()
         until(lambda: group.recorder.phase == "recording" and (self.home / "recorder-args").exists())
         window.close()
-        window = settings.Settings(app, group.recorder)
+        window = Settings(app, group.recorder)
         self.addCleanup(window.close)
         window.present()
         self.assertEqual(window.tabs.get_visible_child_name(), "display")
