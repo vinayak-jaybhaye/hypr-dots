@@ -16,6 +16,7 @@ import tomllib
 
 sys.dont_write_bytecode = True
 import session_config
+import lock_wallpapers
 
 ROOT = Path(__file__).resolve().parents[1]
 THEMES = ROOT / "themes"
@@ -28,6 +29,7 @@ DEFAULT = "catppuccin-mocha"
 OUTPUTS = {
     "hypr/appearance.lua": "hyprland.lua",
     "hypr/hypridle.conf": "hypridle.conf",
+    "hypr/hyprsunset.conf": "hyprsunset.conf",
     "hypr/hyprlock.conf": "hyprlock.conf",
     "waybar/theme.css": "waybar.css",
     "waybar/theme-calendar.jsonc": "calendar.jsonc",
@@ -93,7 +95,7 @@ def asset_path(folder, asset):
     return path
 
 
-def render(name, desktop=None):
+def render(name, desktop=None, *, custom_image=None):
     desktop = session_config.validate(desktop if desktop is not None else {})
     if not ID.fullmatch(name):
         raise ValueError(f"invalid theme name: {name!r}")
@@ -132,18 +134,39 @@ def render(name, desktop=None):
         wallpaper_path = source_path
     if desktop["lock_background"] == "desktop-screenshot":
         lock_image = "screenshot"
+    if desktop["lock_wallpaper"]:
+        custom = Path(desktop["lock_wallpaper"])
+        filename = "custom-lock" + custom.suffix.lower()
+        if custom_image is None:
+            # Carry the imported image through later edits, including when its
+            # original was renamed or lived on a removable drive.
+            cached = ACTIVE / filename
+            if cached.is_file() and session_config.read(ACTIVE)["lock_wallpaper"] == str(custom):
+                custom_image = cached.read_bytes()
+            elif custom.is_file():
+                custom_image = custom.read_bytes()
+        if custom_image is not None:
+            files[filename] = custom_image
+            if desktop["lock_background"] == "custom-image":
+                lock_image = str(ACTIVE / filename)
+    follow_desktop = desktop["lock_background"] == "desktop-wallpaper"
     for dest, template in OUTPUTS.items():
         app = dest.split("/")[0]
         component = template.split(".")[0] if app == "hypr" else app
         source = ROOT / "config" / dest
-        if template == "hypridle.conf":
-            # Keep the source usable directly, including on installs predating generated timers.
-            idle = source.read_text()
-            for key, minutes in zip(("lock", "screen_off", "suspend"), desktop["idle_minutes"], strict=True):
-                idle, count = re.subn(rf"(?m)^(\${key}_seconds[ \t]*=[ \t]*)\d+\b", rf"\g<1>{60 * minutes}", idle)
+        if template in ("hypridle.conf", "hyprsunset.conf"):
+            # Keep the sources usable directly, including on installs predating generated settings.
+            native = source.read_text()
+            if template == "hyprsunset.conf":
+                settings = {"night_temperature": desktop["night_temperature"]}
+            else:
+                keys = ("lock_seconds", "screen_off_seconds", "suspend_seconds")
+                settings = dict(zip(keys, (60 * n for n in desktop["idle_minutes"]), strict=True))
+            for key, value in settings.items():
+                native, count = re.subn(rf"(?m)^(\${key}[ \t]*=[ \t]*)\d+\b", rf"\g<1>{value}", native)
                 if count != 1:
-                    raise ValueError(f"Expected one {key} timeout in {source}")
-            files[template] = idle.encode()
+                    raise ValueError(f"Expected one {key} setting in {source}")
+            files[template] = native.encode()
             continue
         path = source if app == "wpaperd" else THEMES / "templates" / template
         adapter = path.read_text()
@@ -162,6 +185,8 @@ def render(name, desktop=None):
             "source": str(source),
             "wofi_uri": (ROOT / "config/wofi/style.css").as_uri(),
             "lock_image": lock_image,
+            "lock_outputs": f"source = {STORE / 'lock-outputs.conf'}" if follow_desktop else "",
+            "wallpaper_hook": json.dumps(str(ROOT / "scripts/lock_wallpapers.py")),
             "hide_lock_cursor": str(desktop["hide_lock_cursor"]).lower(),
             "wallpaper_rotation": wallpaper_rotation,
             "wallpaper_path": json.dumps(wallpaper_path, ensure_ascii=False)[1:-1],
@@ -215,6 +240,8 @@ def install_views():
 
 
 def publish(files):
+    if json.loads(files["desktop-options.json"])["lock_background"] == "desktop-wallpaper":
+        lock_wallpapers.sync(STORE)
     builds = STORE / "builds"
     builds.mkdir(exist_ok=True)
     previous = ACTIVE.resolve()

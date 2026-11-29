@@ -29,7 +29,7 @@ To restore an application, use `readlink` on its deployed directory and confirm 
 Start a Hyprland session. **Super+Return** opens Foot. Click the Waybar gear for Settings. [Desktop controls and screen recording](workflows.md)
 
 - **Display hardware.** Outputs use their preferred mode. A rule matches the reference Samsung panel for 10-bit SDR at scale 1. Use the description from `hyprctl monitors` when adding a machine-specific rule. [Monitor configuration](../config/hypr/hyprland.lua)
-- **Artwork.** Mocha uses your `~/Pictures/wallpapers/` directory and `bg1.jpg` there for its lock screen. Fjord and Dune include artwork. For video wallpaper, set `LIVEWALL_VIDEO` or supply `~/Pictures/live-wallpapers/stone-bridge.mp4`, then press **Super+W**. `LIVEWALL_OUTPUT` can select one monitor.
+- **Artwork.** Mocha, Fjord and Dune each include desktop and lock screen artwork. Choose personal images in Settings under **Appearance → Wallpaper** and **Display → Lock screen**. For video wallpaper, set `LIVEWALL_VIDEO` or supply `~/Pictures/live-wallpapers/stone-bridge.mp4`, then press **Super+W**. `LIVEWALL_OUTPUT` can select one monitor.
 - **Recording.** Monitor and region capture use wf-recorder. Workspace and window capture use gpu-screen-recorder and Hyprland’s sharing portal. Workspace selection requires Hyprland 0.57 or later and a matching portal with workspace support.
 
 ## If something fails

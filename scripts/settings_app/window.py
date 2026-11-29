@@ -9,6 +9,7 @@ gi.require_version("Gtk", "4.0")
 from gi.repository import Adw, GLib, Gtk
 
 import desktop_controls as controls
+from session_config import MAX_NIGHT_KELVIN, MIN_NIGHT_KELVIN
 import theme
 from .preview import ThemePreview
 from .recording import RecordingGroup
@@ -108,8 +109,12 @@ class Settings(Adw.ApplicationWindow):
         self.register(screen, "Keep awake", self.keep_awake, keep_awake.enabled, self.keep_awake.set_active)
         lock_options(self, page)
         night = self.group(page, "Night light")
+        night.set_description("Lower temperatures make the night profile warmer.")
         self.switch(night, "Night light now", controls.night_light,
                     lambda on: controls.run(controls.SCRIPTS / "hyprsunset-toggle.sh", "on" if on else "off"))
+        self.slider(night, "Night light temperature", partial(controls.desktop_option, "night_temperature"),
+                    MIN_NIGHT_KELVIN, partial(controls.save_desktop_option, "night_temperature"),
+                    maximum=MAX_NIGHT_KELVIN, step=100, unit=" K")
         self.switch(night, "Start enabled at login", controls.night_login, controls.save_night_login)
         self.recording = RecordingGroup(self, recorder)
         page.add(self.recording)
@@ -170,8 +175,8 @@ class Settings(Adw.ApplicationWindow):
         group.add(row)
         self.register(group, title, row, read, row.set_active)
 
-    def slider(self, group, title, read, minimum, save):
-        scale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, minimum, 100, 1)
+    def slider(self, group, title, read, minimum, save, *, maximum=100, step=1, unit="%"):
+        scale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, minimum, maximum, step)
         scale.set_size_request(160, -1)
         scale.set_valign(Gtk.Align.CENTER)
         scale.update_property([Gtk.AccessibleProperty.LABEL], [title])
@@ -183,7 +188,7 @@ class Settings(Adw.ApplicationWindow):
             if self.updating:
                 return
             value = round(scale.get_value())
-            row.set_subtitle(f"{value}%")
+            row.set_subtitle(f"{value}{unit}")
             if title in self.debounce:
                 GLib.source_remove(self.debounce[title][0])
             operation = partial(save, value)
@@ -197,9 +202,9 @@ class Settings(Adw.ApplicationWindow):
 
         def show(value):
             # WirePlumber may already be amplified above 100% by another tool.
-            scale.set_range(min(minimum, value), max(100, value))
+            scale.set_range(min(minimum, value), max(maximum, value))
             scale.set_value(value)
-            row.set_subtitle(f"{value}%")
+            row.set_subtitle(f"{value}{unit}")
 
         scale.connect("value-changed", changed)
         self.register(group, title, row, read, show)

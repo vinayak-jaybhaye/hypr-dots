@@ -25,7 +25,8 @@ Project configuration lives under `~/.config/hypr-dots-preferences/` by default.
 
 | Value | Where it lives |
 |---|---|
-| Selected theme, wallpaper, lock screen and idle options | `$XDG_CONFIG_HOME/hypr-dots-preferences/theme/current/` contains `theme-id`, `desktop-options.json` and the generated configs. Settings and the theme CLI publish under the same lock. |
+| Selected theme, wallpaper, lock screen, idle timers and night light temperature | `$XDG_CONFIG_HOME/hypr-dots-preferences/theme/current/` contains `theme-id`, `desktop-options.json` and the generated configs. Settings and the theme CLI publish under the same lock. |
+| Per-monitor lock wallpaper | [Wpaperd’s change hook](../scripts/lock_wallpapers.py) maps its current output links to native backgrounds in `theme/lock-outputs.conf`. Hyprlock reads this file in desktop wallpaper mode. |
 | Waybar edge | `$XDG_STATE_HOME/hypr-dots/waybar-position.jsonc`. The login helper uses the project’s default edge until the user selects one. |
 | Night light at login and recording destination | `$XDG_CONFIG_HOME/hypr-dots-preferences/preferences.json` |
 | Active shortcuts, volume, brightness and notification mode | Settings queries Hyprland, WirePlumber, the backlight device and Mako respectively. |

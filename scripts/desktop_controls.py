@@ -55,36 +55,50 @@ def save_desktop_option(key, value):
     # Share the publisher's lock so a concurrent theme switch carries the newest options.
     with (theme.STORE / ".lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
-        options = session_config.validate(desktop_options(key) | {key: value})
-        if key == "wallpaper_source" and value is not None:
+        options = desktop_options(key) | {key: value}
+        if key == "lock_wallpaper":
+            options["lock_background"] = "custom-image"
+        options = session_config.validate(options)
+        if key in ("wallpaper_source", "lock_wallpaper") and value is not None:
             path = Path(value)
-            if not path.is_dir():
+            if key == "lock_wallpaper" or not path.is_dir():
                 if not path.is_file() or path.suffix.lower() not in session_config.IMAGE_SUFFIXES:
-                    raise ValueError("Choose an existing folder or a PNG, JPEG or WebP image")
+                    raise ValueError("Choose an existing PNG, JPEG or WebP image")
+                import gi
+                gi.require_version("GdkPixbuf", "2.0")
                 from gi.repository import GdkPixbuf
                 GdkPixbuf.Pixbuf.new_from_file_at_scale(str(path), 1, 1, True)
-        files = theme.render(theme.selected(), options)
+        custom_image = Path(value).read_bytes() if key == "lock_wallpaper" else None
+        files = theme.render(theme.selected(), options, custom_image=custom_image)
         theme.publish(files)
-        if key == "idle_minutes":
+        if key in ("idle_minutes", "night_temperature"):
+            daemon = "hypridle" if key == "idle_minutes" else "hyprsunset"
             # Upgrade the stable view of installations that linked the stock config directly.
-            theme.symlink(theme.ACTIVE / "hypridle.conf", theme.STORE / "apps/hypr/hypridle.conf")
-            refresh_idle()
+            filename = daemon + ".conf"
+            theme.symlink(theme.ACTIVE / filename, theme.STORE / "apps/hypr" / filename)
+            if key == "night_temperature" and os.environ.get("WAYLAND_DISPLAY"):
+                # Serialize the restart with the toggle helper and the login hook.
+                with (Path(os.environ["XDG_RUNTIME_DIR"]) / "hypr-dots-night-light.lock").open("a") as lockfile:
+                    fcntl.flock(lockfile, fcntl.LOCK_EX)
+                    refresh_session_daemon(daemon)
+            elif key == "idle_minutes":
+                refresh_session_daemon(daemon)
         elif key in ("wallpaper_source", "rotation_minutes"):
             theme.refresh(wallpaper_only=True)
 
 
-def refresh_idle():
+def refresh_session_daemon(daemon):
     display = os.environ.get("WAYLAND_DISPLAY")
     if not display:
         return
     session = ["-u", str(os.getuid()), "--env", f"WAYLAND_DISPLAY={display}", "-x"]
-    for pid in theme.session_pids(session, "hypridle"):
+    for pid in theme.session_pids(session, daemon):
         proc = Path("/proc") / str(pid)
         try:
             args = (proc / "cmdline").read_bytes().rstrip(b"\0").split(b"\0")
-            if len(args) != 1 or "/hypridle.service" in (proc / "cgroup").read_text():
-                raise RuntimeError("Timers saved. Restart your separately managed hypridle to apply them.")
-            theme.replace_process(pid, ["hypridle"])
+            if len(args) != 1 or f"/{daemon}.service" in (proc / "cgroup").read_text():
+                raise RuntimeError(f"Settings saved. Restart your separately managed {daemon} to apply them.")
+            theme.replace_process(pid, [daemon])
         except (FileNotFoundError, ProcessLookupError):
             continue
 

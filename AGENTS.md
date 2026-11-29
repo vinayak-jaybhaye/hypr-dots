@@ -40,7 +40,7 @@ Keep project configuration under `$XDG_CONFIG_HOME/hypr-dots-preferences/`. Stan
 
 Keep each setting with its owner. The launcher is `scripts/settings.py`. The window in `scripts/settings_app/window.py` calls the existing theme and Waybar helpers and reads live service or hardware values. New project-only preferences go through `scripts/desktop_controls.py`. Settings manages night light and its login preference. Settings controls Mako DND and holds a logind idle inhibitor while Keep awake is enabled. Run `python3 tests/settings.py` for changes to these controls. Use `--gtk` in a graphical session to exercise the window. [Decision 0013](docs/decisions/0013-desktop-settings.md)
 
-Wallpaper, lock screen and idle options use `desktop_controls.py` to publish native configs and their saved values together. Preserve these options during theme selection and initialization. [Decision 0017](docs/decisions/0017-session-options.md)
+Wallpaper, lock screen and idle options use `desktop_controls.py` to publish native configs and their saved values together. Preserve these options and any imported lock image during theme selection and initialization. Desktop wallpaper matching uses Wpaperd’s per-output links and its change hook in `scripts/lock_wallpapers.py`. [Decision 0017](docs/decisions/0017-session-options.md)
 
 The Display page runs screen capture through `scripts/settings_app/recording.py`. Keep the recorder bound to the application lifetime so closing the window leaves the stop control available on reopen. Monitor and region capture use wf-recorder. Workspace and window capture use the native portal picker. [Recording lifecycle](docs/decisions/0014-screen-recording.md) · [Capture sources](docs/decisions/0015-portal-recording.md)
 

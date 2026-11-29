@@ -4,3 +4,4 @@
 [any]
 path = "{{wallpaper_path}}"
 {{wallpaper_rotation}}
+exec = {{wallpaper_hook}}

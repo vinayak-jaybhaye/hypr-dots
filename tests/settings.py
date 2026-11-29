@@ -99,7 +99,9 @@ class SettingsTests(unittest.TestCase):
         idle = theme.CONFIG / "hypr/hypridle.conf"
         lock = theme.CONFIG / "hypr/hyprlock.conf"
         def wallpaper():
-            return theme.read_toml(theme.CONFIG / "wpaperd/config.toml")["any"]
+            settings = theme.read_toml(theme.CONFIG / "wpaperd/config.toml")["any"]
+            self.assertEqual(settings.pop("exec"), str(ROOT / "scripts/lock_wallpapers.py"))
+            return settings
 
         # Upgrade the old installed link on the first timer edit.
         theme.symlink(ROOT / "config/hypr/hypridle.conf", idle)
@@ -125,6 +127,49 @@ class SettingsTests(unittest.TestCase):
         self.assertEqual(theme.ACTIVE.resolve(), previous)
         controls.save_desktop_option("wallpaper_source", None)
         self.assertEqual(wallpaper(), {"path": str(theme.ACTIVE / "wallpapers"), "duration": "32m"})
+
+    def test_lock_wallpapers(self):
+        self.install()
+        self.enterContext(patch.dict(os.environ, WAYLAND_DISPLAY=""))
+        lock = theme.CONFIG / "hypr/hyprlock.conf"
+        image = self.home / "lock #1 $image.png"
+        artwork = (theme.THEMES / "fjord/wallpaper.png").read_bytes()
+        image.write_bytes(artwork)
+        controls.save_desktop_option("lock_wallpaper", str(image))
+        self.assertEqual(controls.desktop_option("lock_background"), "custom-image")
+        self.assertIn(str(theme.ACTIVE / "custom-lock.png"), lock.read_text())
+        image.unlink()
+        controls.run(controls.SCRIPTS / "theme.py", "use", "dune")
+        self.assertEqual((theme.ACTIVE / "custom-lock.png").read_bytes(), artwork)
+        before = theme.ACTIVE.resolve()
+        with self.assertRaises(ValueError):
+            controls.save_desktop_option("lock_wallpaper", str(image))
+        self.assertEqual(theme.ACTIVE.resolve(), before)
+
+        controls.save_desktop_option("lock_background", "desktop-wallpaper")
+        include = theme.STORE / "lock-outputs.conf"
+        self.assertIn(f"source = {include}", lock.read_text())
+        self.assertEqual(include.read_text(), "")
+        links = self.home / "state/wpaperd/wallpapers"
+        links.mkdir(parents=True)
+        hook = theme.read_toml(theme.CONFIG / "wpaperd/config.toml")["any"]["exec"]
+        for output, name in (("eDP-1", "fjord"), ("DP-2", "dune")):
+            source = theme.THEMES / name / "wallpaper.png"
+            (links / output).symlink_to(source)
+            controls.run(hook, output, source)
+        for entry in links.iterdir():
+            self.assertIn(f"monitor = {entry.name}\n  path = {entry}", include.read_text())
+        first = links / "eDP-1"
+        first.unlink()
+        first.symlink_to(theme.THEMES / "dune/wallpaper.png")
+        modified = include.stat().st_mtime_ns
+        controls.run(hook, first.name, first.resolve())
+        self.assertEqual(include.stat().st_mtime_ns, modified)
+        controls.save_desktop_option("lock_background", "theme")
+        self.assertNotIn(str(include), lock.read_text())
+        self.assertIn(str(theme.ACTIVE / "wallpapers/0.png"), lock.read_text())
+        controls.save_desktop_option("lock_background", "custom-image")
+        self.assertEqual((theme.ACTIVE / "custom-lock.png").read_bytes(), artwork)
 
     def mock_recorder(self, program="wf-recorder"):
         recorder = self.bin / program
@@ -256,6 +301,38 @@ output.write_bytes(b"finalized")
             controls.run(helper, "off")
             self.assertFalse(controls.night_light())
 
+    def test_night_temperature_persists_and_refreshes_only_a_running_daemon(self):
+        self.install()
+        config = theme.CONFIG / "hypr/hyprsunset.conf"
+        theme.symlink(ROOT / "config/hypr/hyprsunset.conf", config)
+        self.enterContext(patch.dict(os.environ, WAYLAND_DISPLAY=f"night-test-{os.getpid()}",
+                                     XDG_RUNTIME_DIR=str(self.home)))
+        replace = self.enterContext(patch.object(theme, "replace_process"))
+        self.assertEqual(controls.desktop_option("night_temperature"), 3000)
+        controls.save_desktop_option("night_temperature", 4100)
+        replace.assert_not_called()
+        self.assertEqual(config.resolve(), (theme.ACTIVE / "hyprsunset.conf").resolve())
+        self.assertIn("$night_temperature = 4100", config.read_text())
+        self.assertIn("time = 21:00", config.read_text())
+        self.assertIn("gamma = 0.85", config.read_text())
+
+        # A process with the daemon's name in a private display, with no display access.
+        daemon = self.bin / "hyprsunset"
+        daemon.symlink_to("/usr/bin/cat")
+        with subprocess.Popen([daemon], stdin=subprocess.PIPE) as proc:
+            try:
+                controls.save_desktop_option("night_temperature", 4700)
+                replace.assert_called_once_with(proc.pid, ["hyprsunset"])
+            finally:
+                proc.terminate()
+        controls.run(controls.SCRIPTS / "theme.py", "use", "fjord", "--no-reload")
+        self.assertEqual(controls.desktop_option("night_temperature"), 4700)
+        self.assertIn("$night_temperature = 4700", config.read_text())
+        for invalid in (999, 6501, True, "4500"):
+            with self.assertRaises(ValueError):
+                controls.save_desktop_option("night_temperature", invalid)
+        self.assertEqual(controls.desktop_option("night_temperature"), 4700)
+
     @unittest.skipUnless(GUI, "use --gtk with a display to exercise the window")
     def test_window_controls(self):
         import cairo
@@ -380,6 +457,15 @@ output.write_bytes(b"finalized")
         until(lambda: controls.desktop_option("idle_minutes") == [3, 10, 11])
         row("Background").set_selected(1)
         until(lambda: controls.desktop_option("lock_background") == "desktop-screenshot")
+        row("Background").set_selected(2)
+        until(lambda: controls.desktop_option("lock_background") == "desktop-wallpaper")
+        with patch("settings_app.session.Gtk.FileDialog", return_value=picker):
+            row("Background").set_selected(3)
+            self.assertEqual(row("Background").get_selected(), 2)
+            _, _, selected, directory = picker.open.call_args.args
+            selected(picker, None, directory)
+        until(lambda: row("Background").get_selected() == 3)
+        self.assertEqual(controls.desktop_option("lock_wallpaper"), str(image))
         with patch.object(controls, "acquire_idle_inhibitor", return_value=object()) as acquire:
             row("Keep awake").set_active(True)
             until(lambda: app.keep_awake.lock is not None)
@@ -387,6 +473,11 @@ output.write_bytes(b"finalized")
         self.assertEqual(row("Brightness").get_subtitle(), "35%")
         self.assertFalse(self.prefs.exists())
         self.assertFalse((self.home / "light-writes").exists())
+        self.assertEqual(row("Night light temperature").get_subtitle(), "3000 K")
+        scale("Night light temperature").set_value(4300)
+        until(lambda: controls.desktop_option("night_temperature") == 4300)
+        self.assertEqual(row("Night light temperature").get_subtitle(), "4300 K")
+        self.assertFalse(row("Night light now").get_active())
         scale("Brightness").set_value(45)
         scale("Brightness").set_value(46)
         until(lambda: (self.home / "light-writes").exists())

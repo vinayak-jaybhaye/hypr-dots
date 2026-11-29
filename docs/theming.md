@@ -1,6 +1,6 @@
 # Desktop themes
 
-Catppuccin Mocha is the default. It uses the original glass effects, terminal palettes, wallpaper rotation in `~/Pictures/wallpapers/` and lock image at `~/Pictures/wallpapers/bg1.jpg`. Fjord pairs a cool dark palette with a mountain landscape. Dune pairs warm light surfaces and dark text with desert artwork.
+Catppuccin Mocha is the default. It uses the original glass effects and terminal palettes with a bundled moonlit lake wallpaper. Fjord pairs a cool dark palette with a mountain landscape. Dune pairs warm light surfaces and dark text with desert artwork.
 
 ## Switch themes
 
@@ -24,7 +24,7 @@ The same tool is available at `"${XDG_CONFIG_HOME:-$HOME/.config}/hypr/scripts/t
 | Wpaperd | Restarts the session’s running default daemon to load its new rotation directory. A custom invocation or separately managed service follows its owner's restart procedure. |
 | Foot, Wofi, Hyprlock | New terminal windows, launcher invocations and lock screens read the selection on startup. Existing terminal sessions and locks continue running. |
 
-The project themes its own desktop components. The live-video toggle still uses the user's video and monitor settings. A switch during playback defers the static wallpaper refresh until you toggle the video off. Thunar follows the user's GTK and icon themes. Night-light temperature and monitor settings remain in their respective configurations.
+The project themes its own desktop components. The live-video toggle still uses the user's video and monitor settings. A switch during playback defers the static wallpaper refresh until you toggle the video off. Thunar follows the user's GTK and icon themes. Your night light temperature carries across theme switches. Monitor rules live in the compositor configuration.
 
 ## Create a theme
 
@@ -61,7 +61,7 @@ bar_surface = "17212b"
 bar_opacity = 0.85
 ```
 
-- `wallpapers` is an optional list of PNG files inside the theme directory. The installer validates and copies them into the selected rotation directory. Hyprlock uses the first image unless you provide `lockscreen`. Omitting the list selects the user's Pictures directory. With neither asset key, Hyprlock uses Mocha's original user-supplied lock image.
+- `wallpapers` is an optional list of PNG files inside the theme directory. The installer validates and copies them into the selected rotation directory. Hyprlock uses the first image unless you provide `lockscreen`. Omitting the list selects the user's Pictures directory. With neither asset key, Hyprlock uses the legacy `~/Pictures/wallpapers/bg1.jpg` path.
 - `[style]` overrides shared defaults. Set `variant` to `"light"` or `"dark"` to select Foot’s corresponding native color section. Font sizes are in pixels for GTK, points for terminals and Mako. Opacity values range from 0 to 1. Font family names support letters, digits, spaces, dots, underscores and hyphens. See [all style settings](../themes/defaults.toml).
 - A component override takes precedence over the palette and style for that application. Supported tables are `hyprland`, `hyprlock`, `waybar`, `wofi`, `mako`, `kitty` and `foot`. Use the tokens referenced in that component's adapter. Waybar and Wofi also expose named GTK palette colors. [Shared adapters](../themes/templates)
 - Keep hardware, keybindings, module order and notification timing under `config/`. Theme-specific monitors, shell commands and application config copies are unnecessary.

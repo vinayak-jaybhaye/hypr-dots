@@ -5,7 +5,7 @@ from pathlib import Path
 from gi.repository import Adw, Gio, GLib, Gtk
 
 import desktop_controls as controls
-from session_config import DEFAULTS
+from session_config import DEFAULTS, LOCK_BACKGROUNDS
 
 
 def edit_minutes(window, title, key, labels, values):
@@ -61,8 +61,40 @@ def minute_row(window, group, title, key, labels):
     window.register(group, key, row, partial(controls.desktop_option, key), show)
 
 
+def pick_wallpaper(window, key, current, directory=False):
+    def selected(dialog, result, directory):
+        try:
+            file = dialog.select_folder_finish(result) if directory else dialog.open_finish(result)
+            path = file.get_path()
+            if not path:
+                raise ValueError("Choose a local wallpaper image or folder")
+            window.apply(partial(controls.save_desktop_option, key, path))
+        except GLib.Error as error:
+            if not error.matches(Gtk.DialogError.quark(), Gtk.DialogError.DISMISSED):
+                window.overlay.add_toast(Adw.Toast(title=str(error), use_markup=False))
+        except ValueError as error:
+            window.overlay.add_toast(Adw.Toast(title=str(error), use_markup=False))
+
+    dialog = Gtk.FileDialog(title="Choose a wallpaper folder" if directory else "Choose a wallpaper image")
+    path = Path(current or "")
+    if path.is_file():
+        path = path.parent
+    if path.is_absolute() and path.is_dir():
+        dialog.set_initial_folder(Gio.File.new_for_path(str(path)))
+    if directory:
+        dialog.select_folder(window, None, selected, True)
+    else:
+        images = Gtk.FileFilter(name="Wallpaper images")
+        for mime in ("image/png", "image/jpeg", "image/webp"):
+            images.add_mime_type(mime)
+        filters = Gio.ListStore.new(Gtk.FileFilter)
+        filters.append(images)
+        dialog.set_filters(filters)
+        dialog.open(window, None, selected, False)
+
+
 def wallpaper_options(window, group):
-    row = Adw.ActionRow(title="Wallpaper source")
+    row = Adw.ActionRow(title="Wallpaper source", use_markup=False)
     image = Gtk.Button(icon_name="image-x-generic-symbolic", tooltip_text="Choose a wallpaper image",
                        valign=Gtk.Align.CENTER)
     choose = Gtk.Button(icon_name="folder-open-symbolic", tooltip_text="Choose a wallpaper folder",
@@ -79,37 +111,8 @@ def wallpaper_options(window, group):
         row.set_subtitle(path or "Use the theme’s wallpapers")
         reset.set_sensitive(path is not None)
 
-    def selected(dialog, result, directory):
-        try:
-            file = dialog.select_folder_finish(result) if directory else dialog.open_finish(result)
-            path = file.get_path()
-            if not path:
-                raise ValueError("Choose a local wallpaper image or folder")
-            window.apply(partial(controls.save_desktop_option, "wallpaper_source", path))
-        except GLib.Error as error:
-            if not error.matches(Gtk.DialogError.quark(), Gtk.DialogError.DISMISSED):
-                window.overlay.add_toast(Adw.Toast(title=str(error), use_markup=False))
-        except ValueError as error:
-            window.overlay.add_toast(Adw.Toast(title=str(error), use_markup=False))
-
-    def pick(_, directory):
-        dialog = Gtk.FileDialog(title="Choose a wallpaper folder" if directory else "Choose a wallpaper image")
-        path = Path(row.get_subtitle())
-        if path.is_absolute() and path.is_dir():
-            dialog.set_initial_folder(Gio.File.new_for_path(str(path)))
-        if directory:
-            dialog.select_folder(window, None, selected, True)
-        else:
-            images = Gtk.FileFilter(name="Wallpaper images")
-            for mime in ("image/png", "image/jpeg", "image/webp"):
-                images.add_mime_type(mime)
-            filters = Gio.ListStore.new(Gtk.FileFilter)
-            filters.append(images)
-            dialog.set_filters(filters)
-            dialog.open(window, None, selected, False)
-
-    choose.connect("clicked", pick, True)
-    image.connect("clicked", pick, False)
+    choose.connect("clicked", lambda _: pick_wallpaper(window, "wallpaper_source", row.get_subtitle(), True))
+    image.connect("clicked", lambda _: pick_wallpaper(window, "wallpaper_source", row.get_subtitle()))
     reset.connect("clicked", lambda _: window.apply(partial(controls.save_desktop_option, "wallpaper_source", None)))
     window.register(group, "wallpaper_source", row, partial(controls.desktop_option, "wallpaper_source"), show)
     minute_row(window, group, "Rotation interval", "rotation_minutes", ["Minutes"])
@@ -122,8 +125,43 @@ def lock_options(window, page):
                       partial(controls.save_desktop_option, "idle_minutes", DEFAULTS["idle_minutes"]))
     lock = window.group(page, "Lock screen")
     lock.set_description("Changes take effect the next time you lock.")
-    window.choice(lock, "Background", ("theme", "desktop-screenshot"),
-                  partial(controls.desktop_option, "lock_background"),
-                  partial(controls.save_desktop_option, "lock_background"))
+    labels = ["Theme wallpaper", "Desktop screenshot", "Same as desktop wallpaper", "Custom image"]
+    mode = Adw.ComboRow(title="Background", model=Gtk.StringList.new(labels))
+    lock.add(mode)
+    image = Adw.ActionRow(title="Choose lock screen image", activatable=True, use_markup=False)
+    image.add_suffix(Gtk.Image.new_from_icon_name("folder-open-symbolic"))
+    lock.add(image)
+    current = None
+    saved_mode = "theme"
+
+    def pick(*_):
+        pick_wallpaper(window, "lock_wallpaper", current)
+
+    def changed(*_):
+        if window.updating:
+            return
+        choice = LOCK_BACKGROUNDS[mode.get_selected()]
+        if choice == "custom-image" and not current:
+            # Keep the saved selection visible if the user cancels the picker.
+            with mode.handler_block(handler):
+                mode.set_selected(LOCK_BACKGROUNDS.index(saved_mode))
+            pick()
+        else:
+            window.apply(partial(controls.save_desktop_option, "lock_background", choice))
+
+    def show_mode(value):
+        nonlocal saved_mode
+        saved_mode = value
+        mode.set_selected(LOCK_BACKGROUNDS.index(value))
+
+    def show_image(path):
+        nonlocal current
+        current = path
+        image.set_subtitle(path or "Select a PNG, JPEG or WebP image")
+
+    handler = mode.connect("notify::selected", changed)
+    image.connect("activated", pick)
+    window.register(lock, "Background", mode, partial(controls.desktop_option, "lock_background"), show_mode)
+    window.register(lock, "lock_wallpaper", image, partial(controls.desktop_option, "lock_wallpaper"), show_image)
     window.switch(lock, "Hide pointer while locked", partial(controls.desktop_option, "hide_lock_cursor"),
                   partial(controls.save_desktop_option, "hide_lock_cursor"))

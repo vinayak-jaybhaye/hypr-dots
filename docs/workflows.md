@@ -18,7 +18,8 @@ Click the Waybar gear to open Settings. If the bar is hidden, press **Super+R** 
 - **Appearance → Desktop** selects a theme and Waybar edge. **Restore previous theme** switches back. Hover over the gear to reveal the tray and power menu.
 - **Appearance → Wallpaper** accepts a single image or a folder to rotate through. The undo button restores the theme’s artwork. For a rotating folder, left-click the clock for the next image or right-click for the previous one.
 - **Display → Idle timers** sets the minutes since your last activity for locking, turning off the display and suspending. The defaults are **5, 10 and 11 minutes**. **Keep awake** pauses idle actions for this session and stays active when you close Settings. If you manage Hypridle as a separate service, restart it after changing timers.
-- **Display → Lock screen** selects theme artwork or a desktop screenshot and controls pointer visibility on the next lock. **Display → Night light** has separate switches for the running session and future logins.
+- **Display → Lock screen** applies changes on the next lock. **Theme wallpaper** follows the selected theme. **Same as desktop wallpaper** uses each monitor’s current static Wpaperd image, including the last static image during video playback. **Desktop screenshot** includes visible windows. **Custom image** opens a file picker the first time. Use **Choose lock screen image** to replace it. Settings keeps an independent copy and remembers it when you switch modes or themes.
+- **Display → Night light** sets the night profile’s color temperature from **1000 to 6500 K**. Lower values are warmer. The default is **3000 K**. Adjusting it updates a running project-launched Hyprsunset. With night light off, it saves the temperature for the next time you enable it. The login switch controls whether Hyprsunset starts in future sessions.
 - **Sound & notifications** controls volume, microphone mute and Do Not Disturb.
 
 ## Capture the screen
