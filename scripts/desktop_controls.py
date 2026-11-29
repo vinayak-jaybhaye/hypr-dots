@@ -16,7 +16,7 @@ import session_config
 
 SCRIPTS = Path(__file__).resolve().parent
 STATE = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state") / "hypr-dots"
-PREFERENCES = theme.CONFIG / "hypr-dots/preferences.json"
+PREFERENCES = theme.PREFERENCES_DIR / "preferences.json"
 EDGES = ("top", "bottom", "left", "right")
 SINK = "@DEFAULT_AUDIO_SINK@"
 SOURCE = "@DEFAULT_AUDIO_SOURCE@"

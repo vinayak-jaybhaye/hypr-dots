@@ -20,7 +20,8 @@ import session_config
 ROOT = Path(__file__).resolve().parents[1]
 THEMES = ROOT / "themes"
 CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
-STORE = CONFIG / "hypr-dots-theme"
+PREFERENCES_DIR = CONFIG / "hypr-dots-preferences"
+STORE = PREFERENCES_DIR / "theme"
 ACTIVE = STORE / "current"
 DEFAULT = "catppuccin-mocha"
 # Native entry points. All other files in the deployed views link to their source.
@@ -364,6 +365,8 @@ def main():
     else:
         if STORE.resolve().is_relative_to(ROOT):
             raise ValueError("theme runtime directory must be outside the checkout")
+        if not STORE.exists() and (CONFIG / "hypr-dots-theme/current").is_symlink():
+            raise ValueError("Run ./link-configs.sh to migrate the existing theme and preferences")
         STORE.mkdir(parents=True, exist_ok=True)
         with (STORE / ".lock").open("a") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)

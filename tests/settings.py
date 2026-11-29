@@ -29,9 +29,9 @@ class SettingsTests(unittest.TestCase):
         self.bin = self.home / "bin"
         self.bin.mkdir()
         config = self.home / "config with spaces"
-        store = config / "hypr-dots-theme"
+        store = config / "hypr-dots-preferences/theme"
         state = self.home / "state/hypr-dots"
-        self.prefs = config / "hypr-dots/preferences.json"
+        self.prefs = config / "hypr-dots-preferences/preferences.json"
         self.enterContext(patch.dict(os.environ, {
             "HOME": str(self.home), "PATH": str(self.bin) + ":" + os.environ["PATH"],
             "XDG_CONFIG_HOME": str(config), "XDG_STATE_HOME": str(state.parent),

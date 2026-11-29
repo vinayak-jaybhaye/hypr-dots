@@ -14,13 +14,15 @@ Bootstrap runs `./install-packages.sh`, then `./link-configs.sh`. You can run ei
 
 The linker installs application directory symlinks under `${XDG_CONFIG_HOME:-$HOME/.config}`. It also registers Settings in the application menu. Keep the checkout in place and rerun the linker after moving it or updating the deployment layout.
 
+On an existing install, run `./link-configs.sh` to move the old `hypr-dots/` preferences and `hypr-dots-theme/` builds under `hypr-dots-preferences/`. The linker preserves saved values and theme history, updates the application and launcher links, and removes the old project directories. Other files you placed in the old preferences directory stay there. If both locations already contain preferences, the linker reports the conflict and preserves both files.
+
 | Command | What happens to conflicting configurations |
 |---|---|
 | `./link-configs.sh` | Skips conflicts and reports them |
 | `./link-configs.sh --force` | Moves conflicts into a unique `~/.config_backup_*` directory and prints the path |
 | `./link-configs.sh --force --no-backup` | Deletes conflicts before linking |
 
-To restore an application, use `readlink` on its deployed directory and confirm it points into `hypr-dots-theme/apps/`. Unlink that symlink, then move the application’s matching backup back to the same path.
+To restore an application, use `readlink` on its deployed directory and confirm it points into `hypr-dots-preferences/theme/apps/`. Unlink that symlink, then move the application’s matching backup back to the same path.
 
 ## First login
 

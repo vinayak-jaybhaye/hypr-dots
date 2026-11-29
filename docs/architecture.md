@@ -21,11 +21,13 @@ Give each new binding a description so Settings can display its action. Include 
 
 The desktop entry starts a Python GTK4 and libadwaita application. Its launcher owns the recorder and idle inhibitor so both can survive closing and reopening the window. The window and feature widgets live together. [Launcher](../scripts/settings.py) · [GTK widgets](../scripts/settings_app)
 
+Project configuration lives under `~/.config/hypr-dots-preferences/` by default. Open `preferences.json` for login and recording preferences, or `theme/current/` for the active desktop options and native configs. During deployment the linker migrates earlier layouts. [Migration helper](../scripts/migrate_config.py) · [Directory layout decision](decisions/0018-preferences-directory.md)
+
 | Value | Where it lives |
 |---|---|
-| Selected theme, wallpaper, lock screen and idle options | `$XDG_CONFIG_HOME/hypr-dots-theme/current/` contains `theme-id`, `desktop-options.json` and the generated configs. Settings and the theme CLI publish under the same lock. |
+| Selected theme, wallpaper, lock screen and idle options | `$XDG_CONFIG_HOME/hypr-dots-preferences/theme/current/` contains `theme-id`, `desktop-options.json` and the generated configs. Settings and the theme CLI publish under the same lock. |
 | Waybar edge | `$XDG_STATE_HOME/hypr-dots/waybar-position.jsonc`. The login helper uses the project’s default edge until the user selects one. |
-| Night light at login and recording destination | `$XDG_CONFIG_HOME/hypr-dots/preferences.json` |
+| Night light at login and recording destination | `$XDG_CONFIG_HOME/hypr-dots-preferences/preferences.json` |
 | Active shortcuts, volume, brightness and notification mode | Settings queries Hyprland, WirePlumber, the backlight device and Mako respectively. |
 
 The XDG config and state directories default to `~/.config` and `~/.local/state`. The controls module routes edits to their owners. Design decisions document why the project uses these boundaries. [Desktop controls](../scripts/desktop_controls.py) · [Decision history](decisions/)

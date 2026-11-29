@@ -36,6 +36,8 @@ The linker discovers the checkout from its own location and deploys under `${XDG
 
 ### Desktop settings
 
+Keep project configuration under `$XDG_CONFIG_HOME/hypr-dots-preferences/`. Standalone preferences use `preferences.json` and published appearance and desktop options use `theme/`. The linker upgrades the previous two-directory layout. [Decision 0018](docs/decisions/0018-preferences-directory.md)
+
 Keep each setting with its owner. The launcher is `scripts/settings.py`. The window in `scripts/settings_app/window.py` calls the existing theme and Waybar helpers and reads live service or hardware values. New project-only preferences go through `scripts/desktop_controls.py`. Settings manages night light and its login preference. Settings controls Mako DND and holds a logind idle inhibitor while Keep awake is enabled. Run `python3 tests/settings.py` for changes to these controls. Use `--gtk` in a graphical session to exercise the window. [Decision 0013](docs/decisions/0013-desktop-settings.md)
 
 Wallpaper, lock screen and idle options use `desktop_controls.py` to publish native configs and their saved values together. Preserve these options during theme selection and initialization. [Decision 0017](docs/decisions/0017-session-options.md)

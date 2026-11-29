@@ -61,13 +61,14 @@ flock "$lock_fd"
 # -------------------------------
 # Link configs
 # -------------------------------
+python3 -B "$HYPR_DOTS/scripts/migrate_config.py" prepare
 "$HYPR_DOTS/scripts/theme.py" init
 for dir in "$CONFIG_SRC"/*; do
 	[ -d "$dir" ] || continue
 
 	name="$(basename "$dir")"
 	target="$CONFIG_HOME/$name"
-	view="$CONFIG_HOME/hypr-dots-theme/apps/$name"
+	view="$CONFIG_HOME/hypr-dots-preferences/theme/apps/$name"
 
 	# Never move or remove the checkout containing our sources.
 	if [[ "$dir" == "$target" ]]; then
@@ -78,13 +79,14 @@ for dir in "$CONFIG_SRC"/*; do
 	fi
 
 	# If correct symlink already exists → skip
-	if [[ -L "$target" && "$(readlink -f "$target")" == "$view" ]]; then
+	if [[ -L "$target" && "$(readlink "$target")" == "$view" ]]; then
 		info "$name already linked — skipping"
 		continue
 	fi
 
-	# Upgrade only direct links to this checkout from the previous installer.
-	if [[ -L "$target" && "$(readlink -f "$target")" == "$dir" ]]; then
+	# Upgrade direct checkout links and links to a relocated project view.
+	if [[ -L "$target" && ( "$target" -ef "$dir" || "$target" -ef "$view" ||
+		"$(readlink "$target")" == "$CONFIG_HOME/hypr-dots-theme/apps/$name" ) ]]; then
 		ln -sfnT -- "$view" "$target"
 		continue
 	fi
@@ -124,10 +126,15 @@ done
 applications="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
 launcher="$applications/io.github.hyprdots.Settings.desktop"
 mkdir -p -- "$applications"
-if [[ ! -e "$launcher" && ! -L "$launcher" ]]; then
-	ln -sT -- "$CONFIG_HOME/hypr-dots-theme/apps/hypr/scripts/io.github.hyprdots.Settings.desktop" "$launcher"
+launcher_src="$CONFIG_HOME/hypr-dots-preferences/theme/apps/hypr/scripts/io.github.hyprdots.Settings.desktop"
+if [[ -L "$launcher" && "$(readlink "$launcher")" != "$launcher_src" && ( "$launcher" -ef "$launcher_src" ||
+	"$(readlink "$launcher")" == "$CONFIG_HOME/hypr-dots-theme/apps/hypr/scripts/io.github.hyprdots.Settings.desktop" ) ]]; then
+	ln -sfnT -- "$launcher_src" "$launcher"
+elif [[ ! -e "$launcher" && ! -L "$launcher" ]]; then
+	ln -sT -- "$launcher_src" "$launcher"
 elif [[ ! "$launcher" -ef "$HYPR_DOTS/scripts/io.github.hyprdots.Settings.desktop" ]]; then
 	warn "$launcher exists — keeping existing launcher"
 fi
 
+python3 -B "$HYPR_DOTS/scripts/migrate_config.py" finish
 info "Done."

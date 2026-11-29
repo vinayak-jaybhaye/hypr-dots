@@ -20,7 +20,7 @@ class ThemeTests(unittest.TestCase):
         self.home = Path(sandbox.name)
         self.repo = self.home / "renamed checkout"
         self.config = self.home / "config with spaces"
-        self.current = self.config / "hypr-dots-theme/current"
+        self.current = self.config / "hypr-dots-preferences/theme/current"
         for folder in ("config", "scripts", "themes"):
             shutil.copytree(ROOT / folder, self.repo / folder, symlinks=True)
         self.env = os.environ | {
@@ -108,6 +108,63 @@ class ThemeTests(unittest.TestCase):
         (self.current / "hyprland.lua").unlink()
         self.command(self.cli, "init")
         self.assertTrue((self.config / "hypr/appearance.lua").is_file())
+
+    def test_migrate_installed_layout(self):
+        for name in ("dune", "fjord"):
+            self.command(self.cli, "use", name)
+        root = self.current.parent.parent
+        old_theme = self.config / "hypr-dots-theme"
+        old_prefs = self.config / "hypr-dots"
+        self.current.parent.rename(old_theme)
+        root.rename(old_prefs)
+        saved = b'{"night_light_at_login":false,"another_setting":42}\n'
+        (old_prefs / "preferences.json").write_bytes(saved)
+        options = old_theme / "current/desktop-options.json"
+        values = json.loads(options.read_text()) | {
+            "wallpaper_source": str(old_theme / "current/wallpapers"), "idle_minutes": [4, 9, 22]}
+        options.write_text(json.dumps(values))
+        for app in (old_theme / "apps").iterdir():
+            target = self.config / app.name
+            target.unlink()
+            target.symlink_to(app)
+        launcher = self.home / "data/applications/io.github.hyprdots.Settings.desktop"
+        launcher.unlink()
+        launcher.symlink_to(old_theme / "apps/hypr/scripts" / launcher.name)
+        marker = old_theme / "pending-wallpaper-another-display"
+        marker.touch()
+
+        # Conflicting files survive and the upgrade can be retried.
+        root.mkdir()
+        conflict = root / "preferences.json"
+        conflict.write_text('{"night_light_at_login":true}')
+        linker = self.repo / "link-configs.sh"
+        shutil.copy2(ROOT / "link-configs.sh", linker)
+        self.command(linker, ok=False)
+        self.assertEqual((old_prefs / "preferences.json").read_bytes(), saved)
+        self.assertTrue(old_theme.is_dir())
+        self.assertTrue(json.loads(conflict.read_text())["night_light_at_login"])
+        conflict.unlink()
+
+        # Resume after a previous linker completed the move but hadn't switched all app links.
+        self.command("python3", "-B", self.repo / "scripts/migrate_config.py", "prepare")
+        self.command(linker)
+        self.assertFalse(os.path.lexists(old_theme))
+        self.assertFalse(os.path.lexists(old_prefs))
+        self.assertEqual((root / "preferences.json").read_bytes(), saved)
+        self.assertEqual(self.command(self.cli, "current"), "fjord")
+        self.assertIn("dune", {p.read_text().strip() for p in (root / "theme/builds").glob("*/theme-id")})
+        theme_options = json.loads((self.current / "desktop-options.json").read_text())
+        self.assertEqual(theme_options, values | {"wallpaper_source": str(self.current / "wallpapers")})
+        self.assertEqual(tomllib.loads((self.config / "wpaperd/config.toml").read_text())["any"]["path"],
+                         theme_options["wallpaper_source"])
+        self.assertIn("$suspend_seconds = 1320", (self.config / "hypr/hypridle.conf").read_text())
+        self.assertTrue((root / "theme" / marker.name).is_file())
+        for app in (root / "theme/apps").iterdir():
+            self.assertEqual((self.config / app.name).readlink(), app)
+        self.assertEqual(launcher.resolve(strict=True), self.repo / "scripts" / launcher.name)
+        build = self.current.resolve()
+        self.command(linker)
+        self.assertEqual(self.current.resolve(), build)
 
     def test_discovery_overrides_and_concurrent_switches(self):
         folder = self.repo / "themes/local"

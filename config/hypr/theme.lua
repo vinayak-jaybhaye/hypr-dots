@@ -1,8 +1,10 @@
 -- Recover missing theme files before applying the visual settings to the compositor.
 local home = os.getenv("XDG_CONFIG_HOME")
 if not home or home == "" then home = os.getenv("HOME") .. "/.config" end
-local file = home .. "/hypr-dots-theme/apps/hypr/appearance.lua"
+local file = home .. "/hypr-dots-preferences/theme/apps/hypr/appearance.lua"
 local appearance = loadfile(file)
+-- An existing installation can reload this module before its linker migration.
+if not appearance then appearance = loadfile(home .. "/hypr/appearance.lua") end
 if not appearance then
     local dir = debug.getinfo(1, "S").source:match("@?(.*)/") or "."
     local helper = (dir .. "/scripts/theme.py"):gsub("'", "'\\''")

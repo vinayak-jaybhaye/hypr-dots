@@ -25,7 +25,7 @@ done
 export PATH="$sandbox/bin:$PATH"
 printf 'y\ny\n' | "$checkout/bootstrap.sh"
 [[ -f "$XDG_CONFIG_HOME/kitty/keep" && -L "$XDG_CONFIG_HOME/mako" && ! -e "$XDG_CONFIG_HOME/mako" ]]
-[[ "$XDG_CONFIG_HOME/foot" -ef "$XDG_CONFIG_HOME/hypr-dots-theme/apps/foot" ]]
+[[ "$XDG_CONFIG_HOME/foot" -ef "$XDG_CONFIG_HOME/hypr-dots-preferences/theme/apps/foot" ]]
 grep -Fxq pacman "$HOME/calls"
 grep -Fxq "$sandbox/bin/yay" "$HOME/calls"
 if grep -Eq '^-S.*y' "$HOME/calls"; then exit 1; fi
@@ -35,7 +35,7 @@ backups=("$HOME"/.config_backup_*)
 [[ ${#backups[@]} == 1 && -f "${backups[0]}/kitty/keep" && -L "${backups[0]}/mako" ]]
 "$checkout/link-configs.sh" --force
 for app in "$checkout"/config/*; do
-	[[ "$XDG_CONFIG_HOME/hypr-dots-theme/apps/${app##*/}" -ef "$XDG_CONFIG_HOME/${app##*/}" ]]
+	[[ "$XDG_CONFIG_HOME/hypr-dots-preferences/theme/apps/${app##*/}" -ef "$XDG_CONFIG_HOME/${app##*/}" ]]
 done
 after=("$HOME"/.config_backup_*)
 [[ ${#after[@]} == 1 ]]
