@@ -28,7 +28,7 @@ def theme_preview(name):
     palette = {role: manifest["palette"][role] for role in ("base", "crust", "blue", "lavender", "green")}
     theme.check_values(palette)
     style = theme.read_toml(theme.THEMES / "defaults.toml") | manifest.get("style", {})
-    # Use the published artwork, including a user's original Mocha lock image.
+    # Use the published artwork, including the legacy fallback for themes without artwork.
     image = theme.ACTIVE / "wallpapers/0.png"
     if not image.is_file():
         image = Path.home() / "Pictures/wallpapers/bg1.jpg"
