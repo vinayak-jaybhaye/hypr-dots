@@ -150,6 +150,21 @@ hl.bind(mainMod .. " + SHIFT + S", hl.dsp.exec_cmd(scripts .. "screenshot.sh cli
 -- ########################
 -- ### MOUSE ##############
 -- ########################
+-- Distinguish a context click from an intentional drag in logical pixels.
+hl.config({ binds = { drag_threshold = 8 } })
+hl.bind(mainMod .. " + mouse:273", function()
+    local w, pos, m = hl.get_active_window(), hl.get_cursor_pos(), hl.get_monitor_at_cursor()
+    if not w or not pos or not m then return end
+    -- Focus follows the pointer. In a desktop gap the last window can still be focused.
+    local at, size = w.at, w.size
+    if pos.x < at.x or pos.x >= at.x + size.x or pos.y < at.y or pos.y >= at.y + size.y then return end
+    local inset, mode = m.reserved, m.mode
+    local x, y = pos.x - m.x - inset.left, pos.y - m.y - inset.top
+    local monitor = "'" .. m.name:gsub("'", "'\\''") .. "'"
+    hl.exec_cmd(("%swindow-menu.py %s %s %d %d %d %d"):format(
+        scripts, w.stable_id, monitor, math.floor(x), math.floor(y),
+        math.floor(mode.width - inset.left - inset.right), math.floor(mode.height - inset.top - inset.bottom)))
+end, { click = true, description = "Open window menu" })
 hl.bind(mainMod .. " + mouse:272", hl.dsp.window.drag(),   { mouse = true, description = "Drag window" })
 hl.bind(mainMod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true, description = "Resize window" })
 

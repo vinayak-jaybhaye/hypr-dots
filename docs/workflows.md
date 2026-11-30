@@ -8,6 +8,7 @@ Click the Waybar gear to open Settings. If the bar is hidden, press **Super+R** 
 |---|---|
 | Open a terminal, file manager or launcher | **Super+Return**, **Super+E**, **Super+R** |
 | Switch workspace or send a window there | **Super+1–0**, or hold **Shift** as well to move the window |
+| Open the window menu | Hold **Super** and right-click a window. Choose **Float window** or **Tile window**, or open **Opacity…** for 10–100% in 10% steps. Floating windows also offer centering, pinning, raising and lowering. **Escape** dismisses the menu. |
 | Float a window | **Super+Shift+C**. Drag a border or corner to resize, or hold **Super** and right-drag inside the window. |
 | Change layout | **Super+M** for master, **Super+D** for dwindle |
 | Recall something you copied | **Super+V**, select an item and press **Enter** |
