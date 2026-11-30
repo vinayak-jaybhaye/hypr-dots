@@ -62,20 +62,25 @@ def minute_row(window, group, title, key, labels):
 
 
 def pick_wallpaper(window, key, current, directory=False):
+    video = key == "live_wallpaper_video"
+    kind = "video" if video else "wallpaper image"
     def selected(dialog, result, directory):
         try:
             file = dialog.select_folder_finish(result) if directory else dialog.open_finish(result)
             path = file.get_path()
             if not path:
-                raise ValueError("Choose a local wallpaper image or folder")
-            window.apply(partial(controls.save_desktop_option, key, path))
+                raise ValueError("Choose a local file or folder")
+            if video:
+                window.apply(partial(controls.change_live_wallpaper, "select", path))
+            else:
+                window.apply(partial(controls.save_desktop_option, key, path))
         except GLib.Error as error:
             if not error.matches(Gtk.DialogError.quark(), Gtk.DialogError.DISMISSED):
                 window.overlay.add_toast(Adw.Toast(title=str(error), use_markup=False))
         except ValueError as error:
             window.overlay.add_toast(Adw.Toast(title=str(error), use_markup=False))
 
-    dialog = Gtk.FileDialog(title="Choose a wallpaper folder" if directory else "Choose a wallpaper image")
+    dialog = Gtk.FileDialog(title="Choose a wallpaper folder" if directory else f"Choose a {kind}")
     path = Path(current or "")
     if path.is_file():
         path = path.parent
@@ -84,11 +89,11 @@ def pick_wallpaper(window, key, current, directory=False):
     if directory:
         dialog.select_folder(window, None, selected, True)
     else:
-        images = Gtk.FileFilter(name="Wallpaper images")
-        for mime in ("image/png", "image/jpeg", "image/webp"):
-            images.add_mime_type(mime)
+        media = Gtk.FileFilter(name="Videos" if video else "Wallpaper images")
+        for mime in (("video/*",) if video else ("image/png", "image/jpeg", "image/webp")):
+            media.add_mime_type(mime)
         filters = Gio.ListStore.new(Gtk.FileFilter)
-        filters.append(images)
+        filters.append(media)
         dialog.set_filters(filters)
         dialog.open(window, None, selected, False)
 
@@ -116,6 +121,19 @@ def wallpaper_options(window, group):
     reset.connect("clicked", lambda _: window.apply(partial(controls.save_desktop_option, "wallpaper_source", None)))
     window.register(group, "wallpaper_source", row, partial(controls.desktop_option, "wallpaper_source"), show)
     minute_row(window, group, "Rotation interval", "rotation_minutes", ["Minutes"])
+
+
+def live_wallpaper_options(window, page):
+    group = window.group(page, "Live wallpaper")
+    group.set_description("Choose a local video to loop silently on your desktop.")
+    row = Adw.ActionRow(title="Wallpaper video", activatable=True, use_markup=False)
+    row.add_suffix(Gtk.Image.new_from_icon_name("folder-open-symbolic"))
+    row.connect("activated", lambda _: pick_wallpaper(window, "live_wallpaper_video", row.get_subtitle()))
+    group.add(row)
+    window.register(group, "live_wallpaper_video", row, controls.live_video,
+                    lambda path: row.set_subtitle(path or "Choose a video…"))
+    window.switch(group, "Play live wallpaper", controls.live_wallpaper_playing,
+                  lambda on: controls.change_live_wallpaper("on" if on else "off"))
 
 
 def lock_options(window, page):

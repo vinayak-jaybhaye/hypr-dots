@@ -142,6 +142,75 @@ def save_night_login(enabled):
     save_preference("night_light_at_login", enabled)
 
 
+def live_video():
+    saved = preferences().get("live_wallpaper_video")
+    if saved is not None and (not isinstance(saved, str) or not Path(saved).is_absolute()):
+        raise ValueError(f"Invalid wallpaper video path in {PREFERENCES}")
+    return saved or os.environ.get("LIVEWALL_VIDEO")
+
+
+def live_wallpaper_pids():
+    display = os.environ.get("WAYLAND_DISPLAY")
+    if not display:
+        raise RuntimeError("Live wallpaper requires a Wayland session")
+    return theme.session_pids(["-u", str(os.getuid()), "--env", f"WAYLAND_DISPLAY={display}", "-x"], "mpvpaper")
+
+
+def live_wallpaper_playing():
+    if not shutil.which("mpvpaper"):
+        raise RuntimeError("Install mpvpaper to play a live wallpaper")
+    return bool(live_wallpaper_pids())
+
+
+def change_live_wallpaper(action, video=None):
+    if action not in ("on", "off", "select", "toggle"):
+        raise ValueError(f"Unknown live wallpaper action: {action}")
+    # Settings and the CLI can both control the player in this Wayland session.
+    display = Path(os.environ.get("WAYLAND_DISPLAY") or "").name
+    directory = Path(os.environ["XDG_RUNTIME_DIR"])
+    with (directory / f"hypr-dots-live-wallpaper-{display}.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        players = live_wallpaper_pids()
+        if action == "toggle":
+            action = "off" if players else "on"
+        if action == "on" and players:
+            return
+        if action != "off":
+            video = video if action == "select" else live_video()
+            if not video:
+                raise ValueError("Choose a video in Appearance → Live wallpaper first")
+            path = Path(video)
+            if not path.is_file() or not os.access(path, os.R_OK):
+                raise ValueError(f"Cannot read wallpaper video: {path}")
+            path = path.absolute()
+            if action == "select":
+                from gi.repository import Gio
+                with path.open("rb") as stream:
+                    content_type, _ = Gio.content_type_guess(str(path), stream.read(8192))
+                if not Gio.content_type_is_a(content_type, "video/*"):
+                    raise ValueError("Choose a video file")
+            replacement = None
+            if action == "on" or players:
+                if not shutil.which("mpvpaper"):
+                    raise RuntimeError("Install mpvpaper to play a live wallpaper")
+                # Keep the current video running if the replacement fails to launch.
+                replacement = theme.start_process([SCRIPTS / "livewall.sh", str(path)])
+            if action == "select":
+                try:
+                    save_preference("live_wallpaper_video", str(path))
+                except (ValueError, OSError):
+                    if replacement:
+                        replacement.terminate()
+                    raise
+        for pid in players:
+            try:
+                theme.stop_process(pid)
+            except ProcessLookupError:
+                continue
+        if action == "off":
+            run(SCRIPTS / "theme.py", "resume-wallpaper", timeout=15)
+
+
 def recording_directory():
     from gi.repository import GLib
 
@@ -220,9 +289,17 @@ def start_session():
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] != ["login"]:
-        sys.exit("Usage: desktop_controls.py login")
     try:
-        start_session()
-    except (OSError, RuntimeError, subprocess.SubprocessError) as error:
+        if sys.argv[1:] == ["login"]:
+            start_session()
+        elif sys.argv[1:] == ["toggle-live-wallpaper"]:
+            change_live_wallpaper("toggle")
+        elif sys.argv[1:] == ["live-video"]:
+            video = live_video()
+            if not video:
+                raise ValueError("Choose a video in Appearance → Live wallpaper first")
+            print(video)
+        else:
+            sys.exit("Usage: desktop_controls.py login|toggle-live-wallpaper|live-video")
+    except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as error:
         sys.exit(str(error))

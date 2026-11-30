@@ -175,7 +175,6 @@ hl.bind("XF86AudioPrev",  hl.dsp.exec_cmd("playerctl previous"),   { locked = tr
 -- ########################
 -- ### CUSTOM #############
 -- ########################
-hl.bind(mainMod .. " + W",         hl.dsp.exec_cmd(scripts .. "toggle-livewall.sh"), { description = "Toggle live wallpaper" })
 hl.bind(mainMod .. " + ALT + W",   hl.dsp.exec_cmd(scripts .. "waybar-position.sh"), { description = "Choose Waybar position" })
 
 -- Window Groups - group multiple windows into one container

@@ -13,7 +13,7 @@ from session_config import MAX_NIGHT_KELVIN, MIN_NIGHT_KELVIN
 import theme
 from .preview import ThemePreview
 from .recording import RecordingGroup
-from .session import lock_options, wallpaper_options
+from .session import live_wallpaper_options, lock_options, wallpaper_options
 from .shortcuts import ShortcutsPage, read_bindings
 
 ERRORS = (OSError, ValueError, TypeError, KeyError, IndexError, RuntimeError, subprocess.SubprocessError, GLib.Error)
@@ -97,6 +97,8 @@ class Settings(Adw.ApplicationWindow):
             self.wall_row.add_suffix(button)
         wallpaper.add(self.wall_row)
         self.readers["wallpaper"] = (page, partial(controls.run, "wpaperctl", "get-status"), lambda _: None, self.wall_row)
+
+        live_wallpaper_options(self, page)
 
         page = self.page("display", "Display", "video-display-symbolic")
         screen = self.group(page, "Screen")

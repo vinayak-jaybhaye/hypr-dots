@@ -281,6 +281,54 @@ output.write_bytes(b"finalized")
         self.assertFalse(recorder.output.exists())
         self.assertEqual(app.hold.call_count, app.release.call_count)
 
+    def test_live_wallpaper_selection_and_playback(self):
+        self.install()
+        display = f"live-test-{os.getpid()}"
+        self.enterContext(patch.dict(os.environ, WAYLAND_DISPLAY=display, XDG_RUNTIME_DIR=str(self.home),
+                                     LIVEWALL_VIDEO="", LIVEWALL_OUTPUT="DP-2"))
+        player = self.bin / "mpvpaper"
+        player.write_text(f"#!{sys.executable}\nimport time,sys\n"
+                          "if sys.argv[-1].endswith('broken.mp4'): sys.exit(1)\ntime.sleep(45)\n")
+        player.chmod(0o755)
+        first = self.home / "video #1's.mp4"
+        second = self.home / "second video.webm"
+        broken = self.home / "broken.mp4"
+        for path in (first, second, broken):
+            path.touch()
+        with self.assertRaisesRegex(ValueError, "Choose a video"):
+            controls.change_live_wallpaper("on")
+        with patch("shutil.which", return_value=None):
+            controls.change_live_wallpaper("select", first)
+            self.assertEqual(controls.live_video(), str(first))
+            with self.assertRaisesRegex(RuntimeError, "Install mpvpaper"):
+                controls.change_live_wallpaper("on")
+        self.assertFalse(controls.live_wallpaper_playing())
+        with subprocess.Popen([player], env=os.environ | {"WAYLAND_DISPLAY": display + "-other"}) as other:
+            try:
+                controls.run(controls.SCRIPTS / "toggle-livewall.sh")
+                pid, = controls.live_wallpaper_pids()
+                args = (Path("/proc") / str(pid) / "cmdline").read_bytes().split(b"\0")
+                self.assertEqual(args[-3:-1], [b"DP-2", os.fsencode(first)])
+                self.assertIn(b"--panscan=1", args[args.index(b"-o") + 1].split())
+                controls.change_live_wallpaper("on")
+                with self.assertRaises(RuntimeError):
+                    controls.change_live_wallpaper("select", broken)
+                self.assertEqual(controls.live_wallpaper_pids(), [pid])
+                self.assertEqual(controls.live_video(), str(first))
+                controls.change_live_wallpaper("select", second)
+                self.assertEqual(len(controls.live_wallpaper_pids()), 1)
+                self.assertNotIn(pid, controls.live_wallpaper_pids())
+                marker = theme.STORE / ("pending-wallpaper-" + display)
+                marker.touch()
+                controls.change_live_wallpaper("off")
+                self.assertFalse(marker.exists())
+                self.assertFalse(controls.live_wallpaper_playing())
+                self.assertEqual(controls.run(controls.SCRIPTS / "desktop_controls.py", "live-video"), str(second))
+                self.assertIsNone(other.poll())
+            finally:
+                other.terminate()
+                controls.change_live_wallpaper("off")
+
     def test_night_light_session_operations(self):
         # Linux keeps the script name in /proc for the lifetime of its interpreter.
         daemon = self.bin / "hyprsunset"
@@ -534,6 +582,20 @@ output.write_bytes(b"finalized")
         window.recording.button.emit("clicked")
         until(lambda: group.recorder.phase == "idle")
         self.assertEqual(group.recorder.output.read_bytes(), b"finalized")
+        window.tabs.set_visible_child_name("appearance")
+        until(lambda: row("live_wallpaper_video").get_sensitive())
+        video = self.home / "my wallpaper.webm"
+        video.touch()
+        picker.open_finish.return_value = Gio.File.new_for_path(str(video))
+        with patch("settings_app.session.Gtk.FileDialog", return_value=picker):
+            row("live_wallpaper_video").emit("activated")
+            _, _, selected, directory = picker.open.call_args.args
+            selected(picker, None, directory)
+        until(lambda: row("live_wallpaper_video").get_subtitle() == str(video))
+        with patch.object(controls, "change_live_wallpaper") as change:
+            row("Play live wallpaper").set_active(True)
+            until(lambda: change.called)
+            change.assert_called_once_with("on")
         self.assertEqual(callback_errors, [])
 
 

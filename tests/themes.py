@@ -190,7 +190,7 @@ class ThemeTests(unittest.TestCase):
         bins = self.home / "bin"
         bins.mkdir()
         probe = bins / "pgrep"
-        probe.write_text('#!/bin/sh\ncase "$*" in *wpaperd) echo 2147483647;; *mpvpaper) exit 0;; *) exit 1;; esac\n')
+        probe.write_text('#!/bin/sh\ncase "$*" in *wpaperd) echo 2147483647;; *mpvpaper) echo 2147483646;; *) exit 1;; esac\n')
         probe.chmod(0o755)
         signaler = bins / "pkill"
         signaler.write_text("#!/bin/sh\nexit 0\n")

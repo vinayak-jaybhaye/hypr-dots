@@ -12,6 +12,7 @@ import signal
 import subprocess
 import sys
 import tempfile
+import threading
 import tomllib
 
 sys.dont_write_bytecode = True
@@ -349,6 +350,11 @@ def session_pids(session, app):
 def replace_process(pid, command):
     if not shutil.which(command[0]):
         raise RuntimeError(f"missing executable: {command[0]}")
+    stop_process(pid)
+    start_process(command)
+
+
+def stop_process(pid):
     fd = os.pidfd_open(pid)
     try:
         poll = select.poll()
@@ -358,12 +364,17 @@ def replace_process(pid, command):
             raise RuntimeError("process did not stop in time")
     finally:
         os.close(fd)
+
+
+def start_process(command):
     process = subprocess.Popen(command, start_new_session=True, stdin=subprocess.DEVNULL,
                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
         code = process.wait(timeout=0.25)
     except subprocess.TimeoutExpired:
-        return
+        # Settings can stay open after a detached player exits. Reap its child there too.
+        threading.Thread(target=process.wait, daemon=True).start()
+        return process
     raise RuntimeError(f"{command[0]} exited at startup ({code})")
 
 

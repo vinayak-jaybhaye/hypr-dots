@@ -24,7 +24,7 @@ The same tool is available at `"${XDG_CONFIG_HOME:-$HOME/.config}/hypr/scripts/t
 | Wpaperd | Restarts the session’s running default daemon to load its new rotation directory. A custom invocation or separately managed service follows its owner's restart procedure. |
 | Foot, Wofi, Hyprlock | New terminal windows, launcher invocations and lock screens read the selection on startup. Existing terminal sessions and locks continue running. |
 
-The project themes its own desktop components. The live-video toggle still uses the user's video and monitor settings. A switch during playback defers the static wallpaper refresh until you toggle the video off. Thunar follows the user's GTK and icon themes. Your night light temperature carries across theme switches. Monitor rules live in the compositor configuration.
+The project themes its own desktop components. Settings remembers your live wallpaper video separately from the theme. A switch during playback defers the static wallpaper refresh until you toggle the video off. Thunar follows the user's GTK and icon themes. Your night light temperature carries across theme switches. Monitor rules live in the compositor configuration.
 
 ## Create a theme
 
