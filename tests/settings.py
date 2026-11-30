@@ -281,6 +281,39 @@ output.write_bytes(b"finalized")
         self.assertFalse(recorder.output.exists())
         self.assertEqual(app.hold.call_count, app.release.call_count)
 
+    def test_screenshot_modes_and_saved_directory(self):
+        self.install()
+        self.enterContext(patch.dict(os.environ, XDG_RUNTIME_DIR=str(self.home)))
+        helper = theme.CONFIG / "hypr/scripts/screenshot.sh"
+        self.command("slurp", 'echo "12,34 56x78"')
+        self.command("grim", 'echo "$*" > "$HOME/geometry"; printf image')
+        self.command("wl-copy", 'cat > "$HOME/clipboard"')
+        self.command("notify-send", "exit 0")
+        controls.run(helper, "full")
+        self.assertEqual(list((self.home / "Pictures").glob("*.png"))[0].read_bytes(), b"image")
+        self.assertFalse(self.prefs.exists())
+
+        folder = self.home / "screen shots & captures"
+        controls.save_preference("screenshot_directory", str(folder))
+        controls.run(helper, "region")
+        self.assertEqual(len(list(folder.glob("*.png"))), 1)
+        self.assertEqual((self.home / "geometry").read_text().strip(), "-g 12,34 56x78 -")
+        clipboard = self.home / "clipboard"
+        self.assertEqual(clipboard.read_bytes(), b"image")
+        clipboard.unlink()
+        controls.run(helper, "clipboard")
+        self.assertEqual(clipboard.read_bytes(), b"image")
+        self.assertEqual(len(list(folder.iterdir())), 1)
+
+        clipboard.write_bytes(b"previous")
+        self.command("slurp", "exit 1")
+        controls.run(helper, "region")
+        self.assertEqual(clipboard.read_bytes(), b"previous")
+        self.command("grim", "exit 2")
+        with self.assertRaises(RuntimeError):
+            controls.run(helper, "full")
+        self.assertEqual(len(list(folder.iterdir())), 1)
+
     def test_live_wallpaper_selection_and_playback(self):
         self.install()
         display = f"live-test-{os.getpid()}"
@@ -596,6 +629,29 @@ output.write_bytes(b"finalized")
             row("Play live wallpaper").set_active(True)
             until(lambda: change.called)
             change.assert_called_once_with("on")
+        window.tabs.set_visible_child_name("display")
+        until(lambda: row("screenshot_directory").get_subtitle() == str(self.home / "Pictures"))
+        shots = self.home / "screenshots"
+        shots.mkdir()
+        dialog = Mock()
+        dialog.select_folder_finish.return_value = Gio.File.new_for_path(str(shots))
+        with patch("settings_app.screenshots.Gtk.FileDialog", return_value=dialog):
+            row("screenshot_directory").emit("activated")
+            dialog.select_folder.call_args.args[2](dialog, None)
+        until(lambda: controls.screenshot_directory() == shots and row("screenshot_directory").get_subtitle() == str(shots))
+        self.command("notify-send", "exit 0")
+        self.command("grim", "printf screenshot")
+        save = next(w for w in descendants(window.tabs.get_visible_child())
+                    if isinstance(w, Adw.ActionRow) and w.get_title() == "Save full screen")
+        save.emit("activated")
+        self.assertFalse(window.get_visible())
+        until(lambda: window.get_visible() and len(list(shots.glob("*.png"))) == 1)
+        self.command("slurp", "exit 1")
+        region = next(w for w in descendants(window.tabs.get_visible_child())
+                      if isinstance(w, Adw.ActionRow) and w.get_title() == "Save and copy a region")
+        region.emit("activated")
+        until(window.get_visible)
+        self.assertEqual(len(list(shots.iterdir())), 1)
         self.assertEqual(callback_errors, [])
 
 

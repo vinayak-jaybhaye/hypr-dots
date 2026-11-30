@@ -211,6 +211,15 @@ def change_live_wallpaper(action, video=None):
             run(SCRIPTS / "theme.py", "resume-wallpaper", timeout=15)
 
 
+def screenshot_directory():
+    saved = preferences().get("screenshot_directory")
+    if saved is None:
+        return Path.home() / "Pictures"
+    if not isinstance(saved, str) or not Path(saved).is_absolute():
+        raise ValueError(f"Invalid screenshot directory in {PREFERENCES}")
+    return Path(saved)
+
+
 def recording_directory():
     from gi.repository import GLib
 
@@ -294,12 +303,14 @@ if __name__ == "__main__":
             start_session()
         elif sys.argv[1:] == ["toggle-live-wallpaper"]:
             change_live_wallpaper("toggle")
+        elif sys.argv[1:] == ["screenshot-directory"]:
+            print(screenshot_directory())
         elif sys.argv[1:] == ["live-video"]:
             video = live_video()
             if not video:
                 raise ValueError("Choose a video in Appearance → Live wallpaper first")
             print(video)
         else:
-            sys.exit("Usage: desktop_controls.py login|toggle-live-wallpaper|live-video")
+            sys.exit("Usage: desktop_controls.py login|toggle-live-wallpaper|live-video|screenshot-directory")
     except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as error:
         sys.exit(str(error))

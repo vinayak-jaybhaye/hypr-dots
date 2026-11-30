@@ -25,7 +25,15 @@ Click the Waybar gear to open Settings. If the bar is hidden, press **Super+R** 
 
 ## Capture the screen
 
-**Print** saves a screenshot in `~/Pictures/`. **Super+Print** saves and copies a selected region. **Super+Shift+S** copies a region to the clipboard. Press **Escape** to cancel a region selection.
+Open **Settings → Display → Screenshots** to take a screenshot or change **Save screenshots to**. The folder defaults to `~/Pictures/` and also applies to keyboard shortcuts. Settings hides during capture and returns afterward.
+
+| Screenshot action | Shortcut |
+|---|---|
+| Save the full desktop as a PNG | **Print** |
+| Save a selected region and copy it to the clipboard | **Super+Print** |
+| Copy a selected region to the clipboard only | **Super+Shift+S** |
+
+Press **Escape** to cancel a region selection.
 
 For video, open **Display → Screen recording**. Choose the save folder and optional audio, then select the capture area.
 

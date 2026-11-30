@@ -6,7 +6,11 @@ mode=${1:-}
 case "$mode" in
 	full) set -- ;;
 	region|clipboard)
-		geometry=$(slurp) || exit 0
+		geometry=$(slurp) || {
+			status=$?
+			[ "$status" -eq 1 ] && exit 0
+			exit "$status"
+		}
 		[ -n "$geometry" ] || exit 0
 		set -- -g "$geometry"
 		;;
@@ -16,7 +20,7 @@ esac
 if [ "$mode" = clipboard ]; then
 	dir=${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}
 else
-	dir="$HOME/Pictures"
+	dir=$("$(dirname -- "$0")/desktop_controls.py" screenshot-directory)
 	mkdir -p -- "$dir"
 fi
 temp=$(mktemp "$dir/.hypr-screenshot.XXXXXX")

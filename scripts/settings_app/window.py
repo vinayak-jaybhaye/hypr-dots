@@ -13,6 +13,7 @@ from session_config import MAX_NIGHT_KELVIN, MIN_NIGHT_KELVIN
 import theme
 from .preview import ThemePreview
 from .recording import RecordingGroup
+from .screenshots import screenshot_options
 from .session import live_wallpaper_options, lock_options, wallpaper_options
 from .shortcuts import ShortcutsPage, read_bindings
 
@@ -118,6 +119,7 @@ class Settings(Adw.ApplicationWindow):
                     MIN_NIGHT_KELVIN, partial(controls.save_desktop_option, "night_temperature"),
                     maximum=MAX_NIGHT_KELVIN, step=100, unit=" K")
         self.switch(night, "Start enabled at login", controls.night_login, controls.save_night_login)
+        screenshot_options(self, page)
         self.recording = RecordingGroup(self, recorder)
         page.add(self.recording)
 
