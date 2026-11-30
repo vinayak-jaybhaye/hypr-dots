@@ -5,6 +5,7 @@ python-gobject
 python-cairo
 libadwaita
 gtk4
+gtk-layer-shell
 libpng
 hypridle
 hyprlock
