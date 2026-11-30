@@ -22,7 +22,7 @@ Click the Waybar gear to open Settings. If the bar is hidden, press **Super+R** 
 - **Display → Idle timers** sets the minutes since your last activity for locking, turning off the display and suspending. The defaults are **5, 10 and 11 minutes**. **Keep awake** pauses idle actions for this session and stays active when you close Settings. If you manage Hypridle as a separate service, restart it after changing timers.
 - **Display → Lock screen** applies changes on the next lock. **Theme wallpaper** follows the selected theme. **Same as desktop wallpaper** uses each monitor’s current static Wpaperd image, including the last static image during video playback. **Desktop screenshot** includes visible windows. **Custom image** opens a file picker the first time. Use **Choose lock screen image** to replace it. Settings keeps an independent copy and remembers it when you switch modes or themes.
 - **Display → Night light** sets the night profile’s color temperature from **1000 to 6500 K**. Lower values are warmer. The default is **3000 K**. Adjusting it updates a running project-launched Hyprsunset. With night light off, it saves the temperature for the next time you enable it. The login switch controls whether Hyprsunset starts in future sessions.
-- **Sound & notifications** controls volume, microphone mute and Do Not Disturb.
+- **Sound & notifications** controls volume, microphone mute and Do Not Disturb. In **Notification center → Current**, select a notification to read the full message and use any actions its app provides. Use the × button to dismiss it. **History** shows the notifications Mako has kept. **Restore latest notification** puts the most recent one back in Current.
 
 ## Capture the screen
 

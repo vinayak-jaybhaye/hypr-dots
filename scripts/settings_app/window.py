@@ -11,6 +11,7 @@ from gi.repository import Adw, GLib, Gtk
 import desktop_controls as controls
 from session_config import MAX_NIGHT_KELVIN, MIN_NIGHT_KELVIN
 import theme
+from .notifications import NotificationCenter, read_notifications
 from .preview import ThemePreview
 from .recording import RecordingGroup
 from .screenshots import screenshot_options
@@ -132,6 +133,8 @@ class Settings(Adw.ApplicationWindow):
         notifications = self.group(page, "Notifications")
         self.switch(notifications, "Do Not Disturb", controls.dnd,
                     lambda on: controls.run(controls.SCRIPTS / "mako-dnd-toggle.sh", "on" if on else "off"))
+        self.notification_center = NotificationCenter(self)
+        page.add(self.notification_center)
 
         self.shortcuts = ShortcutsPage()
         self.tabs.add_titled_with_icon(self.shortcuts, "shortcuts", "Shortcuts", "input-keyboard-symbolic")
@@ -257,6 +260,8 @@ class Settings(Adw.ApplicationWindow):
         reads = {key: read for key, (owner, read, _, _) in self.readers.items() if owner == page}
         if page == self.shortcuts:
             reads["Shortcuts"] = read_bindings
+        if self.tabs.get_visible_child_name() == "sound":
+            reads["Notifications"] = partial(read_notifications, self.notification_center.views.get_active_name())
         revision = self.revision
         self.reading = True
 
@@ -286,6 +291,8 @@ class Settings(Adw.ApplicationWindow):
             if page == self.shortcuts:
                 self.shortcuts.update_bindings(*values["Shortcuts"])
                 return False
+            if "Notifications" in values:
+                self.notification_center.update(*values.pop("Notifications"))
             for key, (value, error) in values.items():
                 _, _, show, row = self.readers[key]
                 if key in self.debounce:

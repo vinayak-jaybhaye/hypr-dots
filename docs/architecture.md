@@ -33,6 +33,7 @@ Project configuration lives under `~/.config/hypr-dots-preferences/` by default.
 | Waybar edge | `$XDG_STATE_HOME/hypr-dots/waybar-position.jsonc`. The login helper uses the project’s default edge until the user selects one. |
 | Night light at login, screenshot and recording destinations, and live wallpaper video | `$XDG_CONFIG_HOME/hypr-dots-preferences/preferences.json` |
 | Active shortcuts, volume, brightness and notification mode | Settings queries Hyprland, WirePlumber, the backlight device and Mako respectively. |
+| Current notifications and history | Mako keeps both lists in memory. The [notification center](../scripts/settings_app/notifications.py) reads the selected list through `makoctl` while Sound & notifications is open. |
 
 The XDG config and state directories default to `~/.config` and `~/.local/state`. The controls module routes edits to their owners. Design decisions document why the project uses these boundaries. [Desktop controls](../scripts/desktop_controls.py) · [Decision history](decisions/)
 

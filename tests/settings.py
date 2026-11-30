@@ -434,9 +434,21 @@ output.write_bytes(b"finalized")
             *info) echo 'panel,backlight,35,35%,100';;
             *) echo "$*" >> "$HOME/light-writes";;
         esac""")
-        self.command("makoctl", """case "$#" in
-            1) echo default; [ ! -f "$HOME/dnd" ] || echo do-not-disturb;;
-            *) case "$2" in -a) touch "$HOME/dnd";; -r) rm -f "$HOME/dnd";; *) exit 1;; esac;;
+        notices = self.home / "notices"
+        history = self.home / "history"
+        notices.write_text(json.dumps([{"id": 42, "app_name": "Files", "summary": "Saved <draft>",
+                                       "body": "<b>report</b> &amp; notes", "actions": {"-open": "Open file"}}]))
+        history.write_text("[]")
+        self.command("makoctl", """case "$*" in
+            mode) echo default; [ ! -f "$HOME/dnd" ] || echo do-not-disturb;;
+            'mode -a do-not-disturb') touch "$HOME/dnd";;
+            'mode -r do-not-disturb') rm -f "$HOME/dnd";;
+            'list -j') cat "$HOME/notices";;
+            'history -j') cat "$HOME/history";;
+            'invoke -n 42 -- -open') touch "$HOME/opened";;
+            'dismiss -n 42') cp "$HOME/notices" "$HOME/history"; echo '[]' > "$HOME/notices";;
+            restore) cp "$HOME/history" "$HOME/notices"; echo '[]' > "$HOME/history";;
+            *) exit 1;;
         esac""")
 
         callback_errors = []
@@ -576,6 +588,36 @@ output.write_bytes(b"finalized")
         until(lambda: controls.dnd())
         (self.home / "dnd").unlink()
         until(lambda: not row("Do Not Disturb").get_active())
+        center = window.notification_center
+        notice = center.rows[0]
+        self.assertEqual(notice.get_title(), "Saved <draft>")
+        self.assertFalse(notice.get_use_markup())
+        notice.emit("activated")
+        dialog = window.get_visible_dialog()
+        self.assertEqual(dialog.get_body(), "Files\n\nreport & notes")
+        self.assertEqual(dialog.get_response_label("action-0"), "Open file")
+        dialog.emit("response", "action-0")
+        dialog.force_close()
+        until(lambda: (self.home / "opened").exists())
+        next(w for w in descendants(notice) if isinstance(w, Gtk.Button)).emit("clicked")
+        until(lambda: center.message.get_title() == "No current notifications")
+        center.views.set_active_name("history")
+        until(lambda: center.restore.get_visible() and len(center.rows) == 1)
+        center.rows[0].emit("activated")
+        dialog = window.get_visible_dialog()
+        self.assertFalse(dialog.has_response("action-0"))
+        dialog.force_close()
+        center.restore.emit("activated")
+        until(lambda: center.message.get_title() == "No notification history")
+        center.views.set_active_name("list")
+        until(lambda: len(center.rows) == 1)
+        notices.write_text("invalid json")
+        window.refresh()
+        until(lambda: not center.rows and center.message.get_title() == "Could not read notifications from Mako")
+        self.assertTrue(row("Do Not Disturb").get_sensitive())
+        notices.write_text("[]")
+        window.refresh()
+        until(lambda: center.message.get_title() == "No current notifications")
         row("Mute microphone").set_active(False)
         until(lambda: (self.home / "audio-writes").exists())
         self.assertIn("set-mute @DEFAULT_AUDIO_SOURCE@ 0", (self.home / "audio-writes").read_text())

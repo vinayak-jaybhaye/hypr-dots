@@ -6,14 +6,15 @@ max-history=100
 sort=-time
 
 # Geometry
-width=320
-height=110
+width=360
+height=144
 margin=12,12
 padding=14
+max-icon-size=36
 
 # Fonts and Content Styling
 markup=1
-format=<b>%s</b>\n%b
+format=<small>%a</small>\n<b>%s</b>\n%b
 
 # Default behavior
 default-timeout=6000
