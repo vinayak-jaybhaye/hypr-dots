@@ -1,10 +1,22 @@
 # hypr-dots
 
-A Hyprland desktop with Catppuccin Mocha as its default theme for Arch Linux. Foot opens on Super+Return, Wofi launches applications, and Waybar can sit on any of the four screen edges. The master and dwindle layouts, Vim-style window controls, clipboard history, and wallpaper controls are configured in native Lua and shell.
+A Hyprland desktop for Arch Linux with switchable themes and a built-in Settings app. Use Settings to move Waybar to any screen edge, choose desktop and lock-screen wallpapers, manage notifications, take screenshots, or record a window, workspace, region, or monitor.
+
+## Themes
+
+| Catppuccin Mocha · dark (default) | Fjord · dark | Dune · light |
+|:---:|:---:|:---:|
+| ![Moonlit lake framed by pines](themes/catppuccin-mocha/wallpaper.png) | ![Layers of blue mountain ridges](themes/fjord/wallpaper.png) | ![Sand dunes beneath a pale sky](themes/dune/wallpaper.png) |
+
+| Tokyo Night · dark | Gruvbox Dark · dark | Rosé Pine Dawn · light |
+|:---:|:---:|:---:|
+| ![Midnight railway over a Tokyo canal](themes/tokyo-night/wallpaper.png) | ![Fire lookout above a forest at dusk](themes/gruvbox-dark/wallpaper.png) | ![Windswept coastal pine at dawn](themes/rose-pine-dawn/wallpaper.png) |
+
+Choose a theme under **Settings → Appearance**. It coordinates the window borders, bar, terminals, launcher, notifications and lock screen. Your selection survives logout, and any wallpaper you chose yourself carries over. [Theme customization guide](docs/theming.md)
 
 ## Install
 
-From an up-to-date Arch system, run these commands as your desktop user.
+Start with an up-to-date Arch Linux system, working Wayland graphics, Git and sudo. Run these commands as your desktop user from a directory where you can keep the checkout.
 
 ```sh
 git clone https://github.com/vinayak-jaybhaye/hypr-dots.git
@@ -12,17 +24,18 @@ cd hypr-dots
 ./bootstrap.sh
 ```
 
-Keep the checkout in place. The installer links each application under your XDG config directory and skips existing configurations. See the setup guide before replacing an existing desktop configuration. [Installation, backups and recovery](docs/setup.md)
+The installer prompts before installing packages, then links the desktop configuration under `~/.config` (or `$XDG_CONFIG_HOME`). It reports and skips conflicting app configs, so an existing Hyprland config will still be active. To adopt the project config for skipped apps, review the backup and restore steps first. [Installation and recovery](docs/setup.md#existing-configurations)
 
-## Using the desktop
+## First session
 
-Press **Super+Return** for a terminal, **Super+E** for the file manager and **Super+R** for the application launcher. Click the Waybar gear to open **Settings**, or search for **Settings** in the launcher. Its **Shortcuts** page shows the bindings active in your session.
+Start a **Hyprland** session. **Super** is the Windows or logo key.
 
-## Documentation
-
-| I want to… | Guide |
+| Action | Control |
 |---|---|
-| Install, restore a previous config or diagnose a startup problem | [Installation and recovery](docs/setup.md) |
-| Change wallpaper or idle timers, find shortcuts or record my screen | [Using the desktop](docs/workflows.md) |
-| Switch themes, create a palette or override one application’s styling | [Desktop themes](docs/theming.md) |
-| Change a default, find where a setting is saved or run the relevant tests | [Maintaining the desktop](docs/architecture.md) |
+| Open a terminal (Foot) | **Super+Return** |
+| Open the file manager (Thunar) | **Super+E** |
+| Launch an app (Wofi) | **Super+R** |
+| Open Settings | Click the Waybar gear, or search for **Settings** in Wofi |
+| Float a window or change its opacity | **Super+right-click** the window |
+
+Open **Settings → Shortcuts** to search the bindings active in your session. For capture controls, idle timers and other daily tasks, see [Using the desktop](docs/workflows.md). To edit the underlying configuration, see [Maintaining the desktop](docs/architecture.md).
