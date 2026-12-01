@@ -1,6 +1,8 @@
 # Desktop themes
 
-Catppuccin Mocha is the default. It uses the original glass effects and terminal palettes with a bundled moonlit lake wallpaper. Fjord pairs a cool dark palette with a mountain landscape. Dune pairs warm light surfaces and dark text with desert artwork.
+Catppuccin Mocha is the default. Its dark bar, lavender accents and rosewater lock-screen clock pick up the colors of its moonlit lake wallpaper. Fjord pairs a cool dark palette with a mountain landscape. Dune pairs warm light surfaces and dark text with desert artwork.
+
+Three desktop adaptations pair established palettes with original wallpapers. Tokyo Night uses indigo city lights, Gruvbox Dark uses warm charcoal and ochre, and Rosé Pine Dawn uses cream surfaces with pine and iris accents. Their CLI identifiers are `tokyo-night`, `gruvbox-dark` and `rose-pine-dawn`. [Tokyo Night palette](https://github.com/folke/tokyonight.nvim) · [Gruvbox palette](https://github.com/morhetz/gruvbox#palette) · [Rosé Pine palette](https://rosepinetheme.com/palette/)
 
 ## Switch themes
 

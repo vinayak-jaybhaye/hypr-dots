@@ -1,0 +1,48 @@
+wallpapers = ["wallpaper.png"]
+
+[palette]
+base = "faf4ed"
+mantle = "fffaf3"
+crust = "f2e9e1"
+text = "464261"
+subtext0 = "68647f"
+subtext1 = "575279"
+surface0 = "e6dfdb"
+surface1 = "dfdad9"
+surface2 = "cecacd"
+overlay0 = "716c85"
+overlay1 = "797593"
+overlay2 = "9893a5"
+blue = "286983"
+lavender = "77628f"
+sapphire = "286983"
+sky = "397681"
+teal = "397681"
+green = "486e65"
+yellow = "90621c"
+peach = "a45c52"
+maroon = "9b5068"
+red = "a3526a"
+mauve = "907aa9"
+pink = "a3526a"
+flamingo = "a45c52"
+rosewater = "a45c52"
+
+[style]
+variant = "light"
+terminal_opacity = 0.98
+window_opacity = 0.97
+bar_surface = "fffaf3"
+bar_opacity = 0.94
+glass_edge = "907aa9"
+lock_text = "464261"
+lock_input = "302c46"
+
+# The shared terminal adapters use these roles for black and bright black.
+[overrides.foot]
+surface1 = "464261"
+surface2 = "68647f"
+
+[overrides.kitty]
+surface1 = "464261"
+surface2 = "68647f"

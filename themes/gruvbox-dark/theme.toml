@@ -1,0 +1,39 @@
+wallpapers = ["wallpaper.png"]
+
+[palette]
+base = "282828"
+mantle = "252423"
+crust = "1d2021"
+text = "ebdbb2"
+subtext0 = "bdae93"
+subtext1 = "d5c4a1"
+surface0 = "3c3836"
+surface1 = "504945"
+surface2 = "7c6f64"
+overlay0 = "a89984"
+overlay1 = "bdae93"
+overlay2 = "d5c4a1"
+blue = "83a598"
+lavender = "d5c4a1"
+sapphire = "83a598"
+sky = "8ec07c"
+teal = "8ec07c"
+green = "b8bb26"
+yellow = "fabd2f"
+peach = "fe8019"
+maroon = "d3869b"
+red = "fb4934"
+mauve = "d3869b"
+pink = "d3869b"
+flamingo = "fe8019"
+rosewater = "fbf1c7"
+
+[style]
+rounding = 6
+terminal_opacity = 0.97
+window_opacity = 0.96
+bar_surface = "1d2021"
+bar_opacity = 0.92
+glass_edge = "fabd2f"
+lock_text = "fbf1c7"
+lock_input = "fbf1c7"

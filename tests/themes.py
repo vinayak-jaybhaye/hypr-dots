@@ -38,8 +38,11 @@ class ThemeTests(unittest.TestCase):
         return result.stdout.strip()
 
     def test_each_theme_and_native_configs(self):
-        self.assertEqual(self.command(self.cli, "list").splitlines(), ["catppuccin-mocha", "dune", "fjord"])
-        for name in self.command(self.cli, "list").splitlines():
+        names = self.command(self.cli, "list").splitlines()
+        manifests = (self.repo / "themes").glob("*/theme.toml")
+        self.assertEqual(names, sorted(path.parent.name for path in manifests))
+        self.assertIn("catppuccin-mocha", names)
+        for name in names:
             with self.subTest(name=name):
                 self.command(self.cli, "use", name)
                 self.assertEqual(self.command(self.cli, "current"), name)
