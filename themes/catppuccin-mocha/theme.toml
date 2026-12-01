@@ -27,3 +27,16 @@ mauve = "cba6f7"
 pink = "f5c2e7"
 flamingo = "f2cdcd"
 rosewater = "f5e0dc"
+
+[style]
+# Keep text legible where the wallpaper's moon and snow show through.
+terminal_opacity = 0.94
+window_opacity = 0.96
+bar_surface = "181825" # Mantle
+bar_opacity = 0.88
+glass_edge = "b4befe" # Lavender
+lock_text = "f5e0dc" # Rosewater
+lock_input = "f2cdcd" # Flamingo
+
+[overrides.mako]
+blue = "b4befe" # Lavender border for normal notifications
