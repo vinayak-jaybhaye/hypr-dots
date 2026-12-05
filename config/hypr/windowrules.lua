@@ -10,6 +10,7 @@ hl.window_rule({
     match = { class = "^io[.]github[.]hyprdots[.]Settings$" },
     float = true,
     center = true,
+    pin = true,
 })
 
 hl.window_rule({
