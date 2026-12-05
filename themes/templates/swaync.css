@@ -1,0 +1,65 @@
+/* SwayNC loads its packaged layout first. Override its native GTK4 variables. */
+:root {
+  font-family: "{{ui_font}}", sans-serif;
+  --cc-bg: #{{mantle}}f5;
+  --noti-bg: {{notification_rgb}};
+  --noti-bg-alpha: 0.90;
+  --noti-bg-darker: #{{base}};
+  --noti-bg-hover: #{{surface0}};
+  --noti-bg-focus: #{{surface1}};
+  --noti-close-bg: #{{surface0}};
+  --noti-close-bg-hover: #{{surface1}};
+  --noti-border-color: #{{blue}};
+  --text-color: #{{text}};
+  --text-color-disabled: #{{subtext0}};
+  --bg-selected: #{{blue}};
+  --border: {{border_width}}px solid var(--noti-border-color);
+  --border-radius: {{rounding}}px;
+  --font-size-body: {{notification_font_size}}pt;
+  --font-size-summary: calc(var(--font-size-body) + 1pt);
+  --notification-icon-size: 36px;
+}
+
+.control-center {
+  border: 1px solid #{{surface1}};
+  padding: 6px;
+}
+
+.control-center .widget-title {
+  margin: 4px 8px 0;
+}
+
+.control-center .widget-title > label {
+  color: #{{blue}};
+  font-weight: bold;
+}
+
+.control-center .widget-dnd {
+  background: #{{surface0}};
+  margin: 2px 8px 6px;
+  padding: 8px 12px;
+}
+
+.notification-row .notification-background .notification.low {
+  border-color: #{{surface1}};
+}
+
+.notification-row .notification-background .notification.critical {
+  border-color: #{{red}};
+}
+
+.notification-row .notification-background .notification .notification-action > button,
+.widget-title > button {
+  background: #{{surface0}};
+  color: #{{text}};
+}
+
+.notification-row .notification-background .notification .notification-action > button:hover,
+.widget-title > button:hover {
+  background: #{{surface1}};
+}
+
+.widget-dnd switch:checked,
+.notification progressbar progress {
+  background: #{{blue}};
+}

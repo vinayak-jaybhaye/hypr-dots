@@ -22,7 +22,7 @@ The same tool is available at `"${XDG_CONFIG_HOME:-$HOME/.config}/hypr/scripts/t
 | Hyprland | Reloads the Lua configuration through hyprctl. The session startup hook runs only at login. |
 | Waybar | Reloads its CSS and calendar markup with SIGUSR2. The selected edge and module layout are preserved. |
 | Kitty | Reloads its config with SIGUSR1. Windows launched with dynamic background opacity enabled can also change opacity live. |
-| Mako | Reloads colors, fonts and borders through makoctl when running. |
+| SwayNC | Reloads popup and notification center styles via `swaync-client --reload-css` when running. |
 | Wpaperd | Restarts the session’s running default daemon to load its new rotation directory. A custom invocation or separately managed service follows its owner's restart procedure. |
 | Foot, Wofi, Hyprlock | New terminal windows, launcher invocations and lock screens read the selection on startup. Existing terminal sessions and locks continue running. |
 
@@ -64,8 +64,8 @@ bar_opacity = 0.85
 ```
 
 - `wallpapers` is an optional list of PNG files inside the theme directory. The installer validates and copies them into the selected rotation directory. Hyprlock uses the first image unless you provide `lockscreen`. Omitting the list selects the user's Pictures directory. With neither asset key, Hyprlock uses the legacy `~/Pictures/wallpapers/bg1.jpg` path.
-- `[style]` overrides shared defaults. Set `variant` to `"light"` or `"dark"` to select Foot’s corresponding native color section. Font sizes are in pixels for GTK, points for terminals and Mako. Opacity values range from 0 to 1. Font family names support letters, digits, spaces, dots, underscores and hyphens. See [all style settings](../themes/defaults.toml).
-- A component override takes precedence over the palette and style for that application. Supported tables are `hyprland`, `hyprlock`, `waybar`, `wofi`, `mako`, `kitty` and `foot`. Use the tokens referenced in that component's adapter. Waybar and Wofi also expose named GTK palette colors. [Shared adapters](../themes/templates)
+- `[style]` overrides shared defaults. Set `variant` to `"light"` or `"dark"` to select Foot’s corresponding native color section. Font sizes are in pixels for GTK, points for terminals and notification text. Opacity values range from 0 to 1. Font family names support letters, digits, spaces, dots, underscores and hyphens. See [all style settings](../themes/defaults.toml).
+- A component override takes precedence over the palette and style for that application. Supported tables are `hyprland`, `hyprlock`, `waybar`, `wofi`, `swaync`, `kitty` and `foot`. Use the tokens referenced in that component's adapter. Waybar and Wofi also expose named GTK palette colors. [Shared adapters](../themes/templates)
 - Keep hardware, keybindings, module order and notification timing under `config/`. Theme-specific monitors, shell commands and application config copies are unnecessary.
 
 ## Validation and recovery

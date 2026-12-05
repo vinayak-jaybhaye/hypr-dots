@@ -24,6 +24,12 @@ On an existing install, run `./link-configs.sh` to move the old `hypr-dots/` pre
 
 To restore an application, use `readlink` on its deployed directory and confirm it points into `hypr-dots-preferences/theme/apps/`. Unlink that symlink, then move the application’s matching backup back to the same path.
 
+### Upgrading notifications from Mako
+
+Install SwayNC with `sudo pacman -S --needed swaync`, then run `./link-configs.sh`. The linker retires the project's old Mako symlink and preserves personal config files. If you maintain your own theme with an `[overrides.mako]` table, rename it to `[overrides.swaync]` and check its tokens against the new stylesheet before linking.
+
+Only one daemon can serve desktop notifications per session. Remove Mako with `sudo pacman -R mako` if you no longer need it. If another desktop uses Mako, keep the package and remove any Mako autostart you added to Hyprland. At the next Hyprland login, SwayNC starts automatically. To switch immediately on the reference Arch setup, run `systemctl --user stop mako.service`, then `systemctl --user start swaync.service`. If you started Mako directly, exit that process first. The old daemon’s in-memory notifications expire when it stops.
+
 ## First login
 
 Start a Hyprland session. **Super+Return** opens Foot. Click the Waybar gear for Settings. [Desktop controls and screen recording](workflows.md)

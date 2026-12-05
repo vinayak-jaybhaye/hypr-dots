@@ -53,7 +53,7 @@ class ThemeTests(unittest.TestCase):
                 colors = theme["palette"]
                 for path, color in (
                     ("waybar/theme.css", "base"), ("wofi/style.css", "base"),
-                    ("hypr/appearance.lua", "mauve"), ("mako/config", "red"),
+                    ("hypr/appearance.lua", "mauve"), ("swaync/style.css", "red"),
                     ("kitty/kitty.conf", "blue"), ("foot/foot.ini", "blue"),
                 ):
                     self.assertIn(colors[color], (self.config / path).read_text())

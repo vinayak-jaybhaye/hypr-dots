@@ -271,7 +271,10 @@ def microphone_muted():
 
 
 def dnd():
-    return "do-not-disturb" in run("makoctl", "mode").splitlines()
+    state = run("swaync-client", "--get-dnd", "--skip-wait")
+    if state not in ("true", "false"):
+        raise RuntimeError("SwayNC is unavailable")
+    return state == "true"
 
 
 def acquire_idle_inhibitor():

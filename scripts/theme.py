@@ -37,7 +37,7 @@ OUTPUTS = {
     "wofi/style.css": "wofi.css",
     "kitty/kitty.conf": "kitty.conf",
     "foot/foot.ini": "foot.ini",
-    "mako/config": "mako.conf",
+    "swaync/style.css": "swaync.css",
     "wpaperd/config.toml": "wpaperd.toml",
 }
 PALETTE = set("base mantle crust text subtext0 subtext1 surface0 surface1 surface2 "
@@ -109,7 +109,7 @@ def render(name, desktop=None, *, custom_image=None):
     defaults = read_toml(THEMES / "defaults.toml")
     values = palette | defaults | table(manifest.get("style", {}), defaults.keys(), "style")
     check_values(values)
-    components = {"hyprland", "hyprlock", "waybar", "wofi", "kitty", "foot", "mako"}
+    components = {"hyprland", "hyprlock", "waybar", "wofi", "kitty", "foot", "swaync"}
     overrides = table(manifest.get("overrides", {}), components, "overrides")
     assets = manifest.get("wallpapers", [])
     if not isinstance(assets, list):
@@ -184,6 +184,7 @@ def render(name, desktop=None, *, custom_image=None):
         options = values | local
         options.update({
             "source": str(source),
+            "notification_rgb": ", ".join(str(c) for c in bytes.fromhex(options["base"])),
             "wofi_uri": (ROOT / "config/wofi/style.css").as_uri(),
             "lock_image": lock_image,
             "lock_outputs": f"source = {STORE / 'lock-outputs.conf'}" if follow_desktop else "",
@@ -313,8 +314,8 @@ def refresh(*, pending_wallpaper_only=False, wallpaper_only=False):
                     failures.append(f"waybar: {error}")
         if managed("kitty"):
             run(["pkill", "-USR1", *session, "kitty"], absent_ok=True)
-        if managed("mako") and run(["pgrep", *session, "mako"], absent_ok=True):
-            run(["makoctl", "reload"])
+        if managed("swaync") and run(["pgrep", *session, "swaync"], absent_ok=True):
+            run(["swaync-client", "--reload-css", "--skip-wait"])
     if managed("wpaperd"):
         pids = session_pids(session, "wpaperd")
         video_playing = not pending_wallpaper_only and run(["pgrep", *session, "mpvpaper"], absent_ok=True)

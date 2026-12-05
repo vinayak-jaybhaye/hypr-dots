@@ -14,7 +14,11 @@ mkdir -p "$checkout" "$XDG_CONFIG_HOME/kitty" "$sandbox/bin"
 cp -a "$root"/{bootstrap.sh,install-packages.sh,link-configs.sh,pkglist.txt,aur-pkglist.txt,config,scripts,themes} "$checkout/"
 echo original > "$XDG_CONFIG_HOME/kitty/keep"
 ln -s "$checkout/config/foot" "$XDG_CONFIG_HOME/foot"
-ln -s "$sandbox/missing" "$XDG_CONFIG_HOME/mako"
+old_view="$XDG_CONFIG_HOME/hypr-dots-preferences/theme/apps/mako"
+mkdir -p "$old_view"
+ln -s "$XDG_CONFIG_HOME/hypr-dots-preferences/theme/current/mako.conf" "$old_view/config"
+ln -s "$old_view" "$XDG_CONFIG_HOME/mako"
+ln -s "$sandbox/missing" "$XDG_CONFIG_HOME/swaync"
 cd -- "$sandbox"
 
 # No test path can install packages, start a real bar, or signal the desktop.
@@ -24,19 +28,23 @@ for cmd in sudo yay paru pkill waybar; do
 done
 export PATH="$sandbox/bin:$PATH"
 printf 'y\ny\n' | "$checkout/bootstrap.sh"
-[[ -f "$XDG_CONFIG_HOME/kitty/keep" && -L "$XDG_CONFIG_HOME/mako" && ! -e "$XDG_CONFIG_HOME/mako" ]]
+[[ -f "$XDG_CONFIG_HOME/kitty/keep" && -L "$XDG_CONFIG_HOME/swaync" && ! -e "$XDG_CONFIG_HOME/swaync" ]]
 [[ "$XDG_CONFIG_HOME/foot" -ef "$XDG_CONFIG_HOME/hypr-dots-preferences/theme/apps/foot" ]]
+[[ ! -L "$XDG_CONFIG_HOME/mako" && ! -e "$old_view" ]]
+mkdir "$XDG_CONFIG_HOME/mako"
+echo keep > "$XDG_CONFIG_HOME/mako/config"
 grep -Fxq pacman "$HOME/calls"
 grep -Fxq "$sandbox/bin/yay" "$HOME/calls"
 if grep -Eq '^-S.*y' "$HOME/calls"; then exit 1; fi
 
 "$checkout/link-configs.sh" --force
 backups=("$HOME"/.config_backup_*)
-[[ ${#backups[@]} == 1 && -f "${backups[0]}/kitty/keep" && -L "${backups[0]}/mako" ]]
+[[ ${#backups[@]} == 1 && -f "${backups[0]}/kitty/keep" && -L "${backups[0]}/swaync" ]]
 "$checkout/link-configs.sh" --force
 for app in "$checkout"/config/*; do
 	[[ "$XDG_CONFIG_HOME/hypr-dots-preferences/theme/apps/${app##*/}" -ef "$XDG_CONFIG_HOME/${app##*/}" ]]
 done
+[[ $(cat "$XDG_CONFIG_HOME/mako/config") == keep ]]
 after=("$HOME"/.config_backup_*)
 [[ ${#after[@]} == 1 ]]
 [[ -x "$XDG_CONFIG_HOME/hypr/scripts/screenshot.sh" ]]

@@ -38,5 +38,5 @@ glass_edge = "b4befe" # Lavender
 lock_text = "f5e0dc" # Rosewater
 lock_input = "f2cdcd" # Flamingo
 
-[overrides.mako]
+[overrides.swaync]
 blue = "b4befe" # Lavender border for normal notifications

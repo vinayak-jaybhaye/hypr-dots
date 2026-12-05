@@ -6,6 +6,9 @@
 -- #######################################################################################
 
 hl.on("hyprland.start", function()
+    -- Receive desktop notifications and provide the notification center.
+    hl.exec_cmd("swaync")
+
     -- System tray applets
     hl.exec_cmd("nm-applet")                              -- NetworkManager tray icon (requires network-manager-applet)
     hl.exec_cmd("blueman-applet")                         -- Bluetooth tray icon (requires blueman)

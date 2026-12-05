@@ -94,7 +94,23 @@ def prepare():
                 old_preferences.rmdir()
 
 
+def remove_old_notification_links():
+    # Only retire links with the exact targets produced by previous linkers.
+    old_store = theme.CONFIG / "hypr-dots-theme"
+    view = theme.STORE / "apps/mako"
+    link = theme.CONFIG / "mako"
+    if link.is_symlink() and link.readlink() in (view, old_store / "apps/mako", theme.ROOT / "config/mako"):
+        link.unlink()
+    if view.is_dir() and not view.is_symlink():
+        config = view / "config"
+        if config.is_symlink() and config.readlink() in (theme.ACTIVE / "mako.conf", old_store / "current/mako.conf"):
+            config.unlink()
+        if not any(view.iterdir()):
+            view.rmdir()
+
+
 def finish():
+    remove_old_notification_links()
     old_theme = theme.CONFIG / "hypr-dots-theme"
     if old_theme.is_symlink() and old_theme.readlink() == theme.STORE:
         with ExitStack() as stack:

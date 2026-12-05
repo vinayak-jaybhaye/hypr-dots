@@ -1,0 +1,23 @@
+{
+  "positionX": "right",
+  "positionY": "top",
+  "control-center-positionX": "center",
+  "control-center-positionY": "top",
+  "control-center-exclusive-zone": true,
+  "control-center-margin-top": 8,
+  "fit-to-screen": false,
+  "notification-window-width": 360,
+  "control-center-width": 420,
+  "control-center-height": 460,
+  "notification-inline-replies": true,
+  "notification-2fa-action": false,
+  "timeout-low": 3,
+  "timeout": 7,
+  "timeout-critical": 0,
+  "widgets": ["title", "dnd", "notifications"],
+  "widget-config": {
+    "title": { "text": "Notifications", "clear-all-button": true },
+    "dnd": { "text": "Do Not Disturb" },
+    "notifications": { "vexpand": true }
+  }
+}

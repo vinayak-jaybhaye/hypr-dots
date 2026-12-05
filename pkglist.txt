@@ -23,7 +23,7 @@ gpu-screen-recorder
 wpaperd
 playerctl
 brightnessctl
-mako
+swaync
 xdg-desktop-portal-hyprland
 thunar
 network-manager-applet
