@@ -4,6 +4,27 @@
     "interval": 5
   },
 
+  "custom/notification": {
+    "exec": "swaync-client --subscribe-waybar",
+    "return-type": "json",
+    "restart-interval": 3,
+    "exec-on-event": false,
+    "format": "{icon}",
+    "format-icons": {
+      "none": "󰂜",
+      "notification": "󱅫",
+      "dnd-none": "󰪓",
+      "dnd-notification": "󰂠",
+      "inhibited-none": "󰪑",
+      "inhibited-notification": "󰂛",
+      "dnd-inhibited-none": "󰪑",
+      "dnd-inhibited-notification": "󰂛"
+    },
+    "align": 0.5,
+    "tooltip-format": "Notification center (Super+N)\nNotifications: {0}",
+    "on-click": "swaync-client --toggle-panel --skip-wait"
+  },
+
   "custom/settings": {
     "format": "",
     "align": 0.5,

@@ -12,7 +12,7 @@ This is a Hyprland desktop environment dotfiles repository for a laptop running 
 - Modular, maintainable configuration (split files, includes/imports)
 - Laptop-optimized defaults (power management, brightness, touchpad)
 
-**Core components:** Hyprland (compositor), Waybar (bar), Foot (default terminal), Kitty (network terminal), Wofi (launcher), Thunar (file manager), Mako (notifications), Wpaperd (wallpaper), Hypridle + Hyprlock (idle/lock), Hyprsunset (night mode).
+**Core components:** Hyprland (compositor), Waybar (bar), Foot (default terminal), Kitty (network terminal), Wofi (launcher), Thunar (file manager), SwayNC (notifications), Wpaperd (wallpaper), Hypridle + Hyprlock (idle/lock), Hyprsunset (night mode).
 
 ---
 
@@ -38,7 +38,7 @@ The linker discovers the checkout from its own location and deploys under `${XDG
 
 Keep project configuration under `$XDG_CONFIG_HOME/hypr-dots-preferences/`. Standalone preferences use `preferences.json` and published appearance and desktop options use `theme/`. The linker upgrades the previous two-directory layout. [Decision 0018](docs/decisions/0018-preferences-directory.md)
 
-Keep each setting with its owner. The launcher is `scripts/settings.py`. The window in `scripts/settings_app/window.py` calls the existing theme and Waybar helpers and reads live service or hardware values. New project-only preferences go through `scripts/desktop_controls.py`. Settings manages night light and its login preference. Settings controls Mako DND and holds a logind idle inhibitor while Keep awake is enabled. Run `python3 tests/settings.py` for changes to these controls. Use `--gtk` in a graphical session to exercise the window. [Decision 0013](docs/decisions/0013-desktop-settings.md)
+Keep each setting with its owner. The launcher is `scripts/settings.py`. The window in `scripts/settings_app/window.py` calls the existing theme and Waybar helpers and reads live service or hardware values. New project-only preferences go through `scripts/desktop_controls.py`. Settings manages night light and its login preference. Settings opens the native SwayNC notification center, controls its DND mode and holds a logind idle inhibitor while Keep awake is enabled. Run `python3 tests/settings.py` for changes to these controls. Use `--gtk` in a graphical session to exercise the window. [Decision 0013](docs/decisions/0013-desktop-settings.md)
 
 Wallpaper, lock screen and idle options use `desktop_controls.py` to publish native configs and their saved values together. Preserve these options and any imported lock image during theme selection and initialization. Desktop wallpaper matching uses Wpaperd’s per-output links and its change hook in `scripts/lock_wallpapers.py`. [Decision 0017](docs/decisions/0017-session-options.md)
 
@@ -53,7 +53,7 @@ Waybar uses a **two-level include pattern**:
 - `modules/center.jsonc` — defines `modules-center` array + clock config
 - `modules/right.jsonc` — defines `modules-right` array (module ordering)
 - `modules/system.jsonc` — built-in module definitions (cpu, memory, battery, etc.)
-- `modules/custom.jsonc` — custom module definitions (power, settings, power-btn)
+- `modules/custom.jsonc` — custom module definitions (power, notification bell, settings, power-btn)
 
 **CSS (visual):** `style.css` imports via `@import`:
 - `theme.css` — selected palette and typography
@@ -64,7 +64,7 @@ Waybar uses a **two-level include pattern**:
 
 ### Script ↔ Waybar Communication
 
-The wattage module polls its helper. The stock bar has no signal-driven modules. Optional custom modules can use a status script and a dedicated real-time refresh signal.
+The wattage module polls its helper. The notification bell subscribes to SwayNC's native Waybar JSON stream. The stock bar has no signal-driven modules. Optional custom modules can use a status script and a dedicated real-time refresh signal.
 
 ### Color system
 

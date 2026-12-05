@@ -23,6 +23,7 @@ local scripts = '"${XDG_CONFIG_HOME:-$HOME/.config}/hypr/scripts/"'
 hl.bind(mainMod .. " + Return", hl.dsp.exec_cmd(terminal), { description = "Open terminal" })
 hl.bind(mainMod .. " + E",      hl.dsp.exec_cmd(fileManager), { description = "Open file manager" })
 hl.bind(mainMod .. " + R",      hl.dsp.exec_cmd(menu), { description = "Open application launcher" })
+hl.bind(mainMod .. " + N",      hl.dsp.exec_cmd("swaync-client --toggle-panel --skip-wait"), { description = "Toggle notification center" })
 hl.bind(mainMod .. " + escape", hl.dsp.exec_cmd("hyprlock"), { description = "Lock screen" })
 
 -- ########################

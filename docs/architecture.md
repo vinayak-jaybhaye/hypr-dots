@@ -9,6 +9,7 @@ Edit the checkout. The linker exposes shared source files and generated theme fi
 | Monitor rules, input, gaps, layouts and animations | [hyprland.lua](../config/hypr/hyprland.lua) |
 | Default apps, keyboard shortcuts and mouse bindings | [programs.lua](../config/hypr/programs.lua) and [keybinds.lua](../config/hypr/keybinds.lua) |
 | Window context menu | [Mouse binding](../config/hypr/keybinds.lua) captures the window ID and click position. The [Wofi menu](../scripts/window-menu.py) sends the chosen action to that window. |
+| Notification popups, actions and center | [SwayNC config](../config/swaync/config.json) sets placement, timeouts and widgets. The [GTK stylesheet](../themes/templates/swaync.css) follows the active theme. The [Waybar bell](../config/waybar/modules/custom.jsonc) reads SwayNC’s status stream and toggles the center. |
 | Services launched at login | [exec.lua](../config/hypr/exec.lua). The startup hook runs once per session. |
 | Floating dialogs and initial sizing within Waybar’s reserved area | [windowrules.lua](../config/hypr/windowrules.lua) |
 | Bar module order, actions and styles | [Waybar configuration](../config/waybar). Both orientations include the shared module fragments. The vertical profile overrides compact formatting. |
@@ -32,8 +33,8 @@ Project configuration lives under `~/.config/hypr-dots-preferences/` by default.
 | Per-monitor lock wallpaper | [Wpaperd’s change hook](../scripts/lock_wallpapers.py) maps its current output links to native backgrounds in `theme/lock-outputs.conf`. Hyprlock reads this file in desktop wallpaper mode. |
 | Waybar edge | `$XDG_STATE_HOME/hypr-dots/waybar-position.jsonc`. The login helper uses the project’s default edge until the user selects one. |
 | Night light at login, screenshot and recording destinations, and live wallpaper video | `$XDG_CONFIG_HOME/hypr-dots-preferences/preferences.json` |
-| Active shortcuts, volume, brightness and notification mode | Settings queries Hyprland, WirePlumber, the backlight device and Mako respectively. |
-| Current notifications and history | Mako keeps both lists in memory. The [notification center](../scripts/settings_app/notifications.py) reads the selected list through `makoctl` while Sound & notifications is open. |
+| Active shortcuts, volume and brightness | Settings queries Hyprland, WirePlumber and the backlight device respectively. |
+| Notification list and Do Not Disturb | SwayNC keeps the notification list for the session and saves Do Not Disturb in the GSettings key `org.erikreider.swaync dnd-state`. Settings opens the native center and reads the count and DND state through `swaync-client`. |
 
 The XDG config and state directories default to `~/.config` and `~/.local/state`. The controls module routes edits to their owners. Design decisions document why the project uses these boundaries. [Desktop controls](../scripts/desktop_controls.py) · [Decision history](decisions/)
 

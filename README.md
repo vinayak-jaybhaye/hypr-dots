@@ -36,6 +36,7 @@ Start a **Hyprland** session. **Super** is the Windows or logo key.
 | Open the file manager (Thunar) | **Super+E** |
 | Launch an app (Wofi) | **Super+R** |
 | Open Settings | Click the Waybar gear, or search for **Settings** in Wofi |
+| Toggle the notification center | Click the bell beside the clock, or press **Super+N** |
 | Float a window or change its opacity | **Super+right-click** the window |
 
 Open **Settings → Shortcuts** to search the bindings active in your session. For capture controls, idle timers and other daily tasks, see [Using the desktop](docs/workflows.md). To edit the underlying configuration, see [Maintaining the desktop](docs/architecture.md).

@@ -1,3 +1,8 @@
+/* SwayNC supplies the bell's state as a Waybar class. */
+#custom-notification.notification {
+  color: @lavender;
+}
+
 /* BATTERY STATES */
 #battery.discharging.warning {
   color: @yellow;

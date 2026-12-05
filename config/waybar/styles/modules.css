@@ -1,5 +1,5 @@
-/* Glassmorphic Pill Container Styling for Groups and Standalone Clock */
-#clock,
+/* Glassmorphic Pill Container Styling for Groups */
+#time,
 #connections,
 #audio,
 #hardware,
@@ -16,7 +16,7 @@
 }
 
 /* Hover effects for the pills */
-#clock:hover,
+#time:hover,
 #connections:hover,
 #audio:hover,
 #hardware:hover,
@@ -41,6 +41,7 @@
 #custom-power,
 #battery,
 #tray,
+#custom-notification,
 #custom-settings,
 #custom-power-btn {
   background-color: transparent;
@@ -52,11 +53,19 @@
 }
 
 /* Individual Module Colors */
-#clock {
-  padding: 0 10px;
-  color: @text;
+#time {
   background-color: mix(@base, @lavender, 0.13);
   border-color: alpha(@lavender, 0.30);
+}
+
+#clock {
+  padding: 0 6px;
+  color: @text;
+}
+
+#custom-notification {
+  min-width: 20px;
+  color: @subtext0;
 }
 
 #network {
@@ -113,6 +122,7 @@
 #pulseaudio:hover,
 #pulseaudio.microphone:hover,
 #backlight:hover,
+#custom-notification:hover,
 #custom-settings:hover,
 #custom-power-btn:hover {
   background-color: alpha(@text, 0.10);
@@ -131,7 +141,7 @@
 /* ========================================================================= */
 /* Vertical Orientation Styles (Left & Right)                               */
 /* ========================================================================= */
-window#waybar.vertical #clock,
+window#waybar.vertical #time,
 window#waybar.vertical #connections,
 window#waybar.vertical #audio,
 window#waybar.vertical #hardware,
@@ -152,6 +162,7 @@ window#waybar.vertical #memory,
 window#waybar.vertical #custom-power,
 window#waybar.vertical #battery,
 window#waybar.vertical #tray,
+window#waybar.vertical #custom-notification,
 window#waybar.vertical #custom-settings,
 window#waybar.vertical #custom-power-btn {
   padding: 2px 0;
@@ -170,6 +181,7 @@ window#waybar.vertical #battery {
 }
 
 /* Center text-only controls after Waybar hides the optional image widget. */
+window#waybar.vertical #custom-notification:only-child,
 window#waybar.vertical #custom-settings:only-child,
 window#waybar.vertical #custom-power-btn:only-child {
   min-width: 38px;

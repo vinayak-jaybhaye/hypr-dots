@@ -1,6 +1,11 @@
 {
   "include": "theme-calendar.jsonc",
-  "modules-center": ["clock"],
+  "modules-center": ["group/time"],
+
+  "group/time": {
+    "orientation": "inherit",
+    "modules": ["clock", "custom/notification"]
+  },
 
   "clock": {
     "interval": 60,
